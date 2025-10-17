@@ -82,7 +82,10 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - `/sniper` - Set auto-buy at launch: token mint → amount → confirm
 - `/watchlist` - Add/remove/view tokens with live price tracking and refresh
 - `/withdraw` - Withdraw tokens: select token → amount → destination address → confirm
-- `/copy_trade` - Interactive copy trade menu: add/remove/view leaders with inline buttons
+- `/copy_trade` - **Trojan-style interface**: New → wallet → configure (tag, buy%, gas, slippage, toggles) → Add
+  - Shows active (🟢) and paused (🟠) copy trades
+  - Configure: Tag, Buy %, Buy/Sell Gas, Slippage, Copy Sells, Auto Sell
+  - Pause All / Resume All buttons for bulk management
 - `/rewards` - View referral codes and volume-based rewards tracking
 - `/settings` - Manage wallet, network, and copy-trade preferences
 - `/help` - Display all available commands with usage instructions
