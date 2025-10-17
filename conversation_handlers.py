@@ -30,15 +30,23 @@ class ConversationHandlers:
         """Start buy conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text(
+            await message.reply_text(
                 "❌ No wallet found.\n\n"
                 "Use /generate_wallet or /link_wallet first to create your wallet."
             )
             return ConversationHandler.END
         
-        await update.message.reply_text(
+        await message.reply_text(
             "🟢 <b>Buy Tokens</b>\n\n"
             "What token do you want to spend? (e.g., USDC, SOL)\n\n"
             "Type /cancel to abort.",
@@ -157,15 +165,23 @@ class ConversationHandlers:
         """Start sell conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text(
+            await message.reply_text(
                 "❌ No wallet found.\n\n"
                 "Use /generate_wallet or /link_wallet first to create your wallet."
             )
             return ConversationHandler.END
         
-        await update.message.reply_text(
+        await message.reply_text(
             "🔴 <b>Sell Tokens</b>\n\n"
             "What token do you want to sell? (e.g., SOL, BONK)\n\n"
             "Type /cancel to abort.",
@@ -284,15 +300,23 @@ class ConversationHandlers:
         """Start withdraw conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text(
+            await message.reply_text(
                 "❌ No wallet found.\n\n"
                 "Use /generate_wallet or /link_wallet first."
             )
             return ConversationHandler.END
         
-        await update.message.reply_text(
+        await message.reply_text(
             "💰 <b>Withdraw Tokens</b>\n\n"
             "What token do you want to withdraw? (e.g., SOL, USDC)\n\n"
             "Type /cancel to abort.",
@@ -376,9 +400,17 @@ class ConversationHandlers:
         """Start limit orders conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
             return ConversationHandler.END
         
         keyboard = [
@@ -387,7 +419,7 @@ class ConversationHandlers:
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        await update.message.reply_text(
+        await message.reply_text(
             "📝 <b>Limit Orders</b>\n\n"
             "Set a limit order to buy or sell at a target price.\n\n"
             "Type /cancel to abort.",
@@ -496,12 +528,20 @@ class ConversationHandlers:
         """Start DCA conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
             return ConversationHandler.END
         
-        await update.message.reply_text(
+        await message.reply_text(
             "💹 <b>DCA Setup</b>\n\n"
             "Dollar Cost Averaging - automatically buy tokens at regular intervals.\n\n"
             "What token pair? (e.g., USDC/SOL)\n\n"
@@ -617,12 +657,20 @@ class ConversationHandlers:
         """Start sniper conversation"""
         user_id = update.effective_user.id
         
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
-            await update.message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
             return ConversationHandler.END
         
-        await update.message.reply_text(
+        await message.reply_text(
             "🎯 <b>Sniper Bot</b>\n\n"
             "Auto-buy tokens instantly at launch!\n\n"
             "Enter token mint address to snipe:\n\n"
@@ -691,6 +739,14 @@ class ConversationHandlers:
     # ========== WATCHLIST CONVERSATION ==========
     async def watchlist_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Start watchlist conversation"""
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
+        
         keyboard = [
             [InlineKeyboardButton("➕ Add Token", callback_data="watchlist_add")],
             [InlineKeyboardButton("➖ Remove Token", callback_data="watchlist_remove")],
@@ -698,7 +754,7 @@ class ConversationHandlers:
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        await update.message.reply_text(
+        await message.reply_text(
             "👁️ <b>Watchlist</b>\n\n"
             "Track your favorite tokens with live prices.\n\n"
             "Type /cancel to abort.",

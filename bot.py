@@ -1139,7 +1139,10 @@ def create_application():
     
     # Buy conversation handler
     buy_conv = ConversationHandler(
-        entry_points=[CommandHandler("buy", conv_handlers.buy_start)],
+        entry_points=[
+            CommandHandler("buy", conv_handlers.buy_start),
+            CallbackQueryHandler(conv_handlers.buy_start, pattern="^buy$")
+        ],
         states={
             BUY_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_from_token)],
             BUY_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_to_token)],
@@ -1152,7 +1155,10 @@ def create_application():
     
     # Sell conversation handler
     sell_conv = ConversationHandler(
-        entry_points=[CommandHandler("sell", conv_handlers.sell_start)],
+        entry_points=[
+            CommandHandler("sell", conv_handlers.sell_start),
+            CallbackQueryHandler(conv_handlers.sell_start, pattern="^sell$")
+        ],
         states={
             SELL_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_from_token)],
             SELL_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_to_token)],
@@ -1165,7 +1171,10 @@ def create_application():
     
     # Withdraw conversation handler
     withdraw_conv = ConversationHandler(
-        entry_points=[CommandHandler("withdraw", conv_handlers.withdraw_start)],
+        entry_points=[
+            CommandHandler("withdraw", conv_handlers.withdraw_start),
+            CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$")
+        ],
         states={
             WITHDRAW_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)],
             WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_amount)],
@@ -1178,7 +1187,10 @@ def create_application():
     
     # Limit orders conversation handler
     limit_conv = ConversationHandler(
-        entry_points=[CommandHandler("limit_orders", conv_handlers.limit_orders_start)],
+        entry_points=[
+            CommandHandler("limit_orders", conv_handlers.limit_orders_start),
+            CallbackQueryHandler(conv_handlers.limit_orders_start, pattern="^limit_orders$")
+        ],
         states={
             LIMIT_TYPE: [CallbackQueryHandler(conv_handlers.limit_type, pattern="^limit_(buy|sell)$")],
             LIMIT_FROM: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_from)],
@@ -1193,11 +1205,14 @@ def create_application():
     
     # DCA conversation handler
     dca_conv = ConversationHandler(
-        entry_points=[CommandHandler("dca_orders", conv_handlers.dca_start)],
+        entry_points=[
+            CommandHandler("dca_orders", conv_handlers.dca_start),
+            CallbackQueryHandler(conv_handlers.dca_start, pattern="^dca_orders$")
+        ],
         states={
             DCA_TOKEN_PAIR: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_token_pair)],
             DCA_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_amount)],
-            DCA_INTERVAL: [CallbackQueryHandler(conv_handlers.dca_interval, pattern="^dca_")],
+            DCA_INTERVAL: [CallbackQueryHandler(conv_handlers.dca_interval, pattern="^dca_(6h|12h|24h)$")],
             DCA_DURATION: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_duration)],
             DCA_CONFIRM: [CallbackQueryHandler(conv_handlers.dca_confirm, pattern="^dca_confirm_")]
         },
@@ -1207,7 +1222,10 @@ def create_application():
     
     # Sniper conversation handler
     sniper_conv = ConversationHandler(
-        entry_points=[CommandHandler("sniper", conv_handlers.sniper_start)],
+        entry_points=[
+            CommandHandler("sniper", conv_handlers.sniper_start),
+            CallbackQueryHandler(conv_handlers.sniper_start, pattern="^sniper$")
+        ],
         states={
             SNIPER_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_token)],
             SNIPER_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_amount)],
@@ -1219,9 +1237,12 @@ def create_application():
     
     # Watchlist conversation handler
     watchlist_conv = ConversationHandler(
-        entry_points=[CommandHandler("watchlist", conv_handlers.watchlist_start)],
+        entry_points=[
+            CommandHandler("watchlist", conv_handlers.watchlist_start),
+            CallbackQueryHandler(conv_handlers.watchlist_start, pattern="^watchlist$")
+        ],
         states={
-            WATCHLIST_ACTION: [CallbackQueryHandler(conv_handlers.watchlist_action, pattern="^watchlist_")],
+            WATCHLIST_ACTION: [CallbackQueryHandler(conv_handlers.watchlist_action, pattern="^watchlist_(add|remove|view)$")],
             WATCHLIST_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.watchlist_token)]
         },
         fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
