@@ -1,0 +1,14 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.13.0",
+    "ccxt>=4.5.11",
+    "cryptography>=46.0.3",
+    "psycopg2-binary>=2.9.11",
+    "python-dotenv>=1.1.1",
+    "python-telegram-bot>=22.5",
+    "sqlalchemy>=2.0.44",
+]
