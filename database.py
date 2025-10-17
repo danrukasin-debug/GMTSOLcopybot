@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, Text
+from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, Text, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
@@ -19,6 +19,17 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class WalletCredentials(Base):
+    __tablename__ = 'wallet_credentials'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False, unique=True)
+    wallet_pubkey = Column(String, nullable=False)
+    encrypted_private_key = Column(Text, nullable=False)
+    network = Column(String, default='devnet')
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 class ExchangeCredentials(Base):
     __tablename__ = 'exchange_credentials'
     
@@ -30,20 +41,79 @@ class ExchangeCredentials(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class StrategyConfig(Base):
+    __tablename__ = 'strategy_config'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False, unique=True)
+    limit_orders_enabled = Column(Boolean, default=False)
+    dca_enabled = Column(Boolean, default=False)
+    sniper_enabled = Column(Boolean, default=False)
+    copy_trading_enabled = Column(Boolean, default=True)
+    default_slippage_bps = Column(Integer, default=50)
+    settings = Column(JSON, default={})
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class DCAJob(Base):
+    __tablename__ = 'dca_jobs'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False)
+    job_name = Column(String, nullable=False)
+    input_token = Column(String, nullable=False)
+    output_token = Column(String, nullable=False)
+    amount_per_cycle = Column(Float, nullable=False)
+    interval_hours = Column(Integer, nullable=False)
+    total_cycles = Column(Integer)
+    cycles_completed = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    next_run = Column(DateTime, nullable=False)
+    last_run = Column(DateTime)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class SniperRule(Base):
+    __tablename__ = 'sniper_rules'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False)
+    rule_name = Column(String, nullable=False)
+    token_filter = Column(JSON)
+    auto_buy_amount = Column(Float, nullable=False)
+    max_slippage_bps = Column(Integer, default=100)
+    is_active = Column(Boolean, default=True)
+    triggers_count = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class LimitOrder(Base):
+    __tablename__ = 'limit_orders'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False)
+    order_id = Column(String, unique=True)
+    input_token = Column(String, nullable=False)
+    output_token = Column(String, nullable=False)
+    input_amount = Column(Float, nullable=False)
+    expected_output = Column(Float, nullable=False)
+    status = Column(String, default='active')
+    created_at = Column(DateTime, default=datetime.utcnow)
+    filled_at = Column(DateTime)
+
 class TradeLog(Base):
     __tablename__ = 'trade_logs'
     
     id = Column(Integer, primary_key=True)
     leader_telegram_id = Column(String)
     follower_telegram_id = Column(String)
-    exchange = Column(String, default='binance')
-    pair = Column(String, nullable=False)
-    side = Column(String, nullable=False)
-    order_type = Column(String, nullable=False)
-    amount = Column(Float, nullable=False)
-    price = Column(Float)
+    trade_type = Column(String, default='copy_trade')
+    dex = Column(String, default='jupiter')
+    input_token = Column(String, nullable=False)
+    output_token = Column(String, nullable=False)
+    input_amount = Column(Float, nullable=False)
+    output_amount = Column(Float)
     allocation_used = Column(Float)
-    exchange_order_id = Column(String)
+    tx_signature = Column(String)
+    explorer_url = Column(String)
     status = Column(String, default='pending')
     error_message = Column(Text)
     timestamp = Column(DateTime, default=datetime.utcnow)
@@ -84,6 +154,34 @@ class Database:
             self.session.commit()
         return user
     
+    def get_wallet(self, telegram_id):
+        return self.session.query(WalletCredentials).filter_by(telegram_id=str(telegram_id)).first()
+    
+    def save_wallet(self, telegram_id, wallet_pubkey, encrypted_private_key, network='devnet'):
+        wallet = self.get_wallet(telegram_id)
+        if wallet:
+            wallet.wallet_pubkey = wallet_pubkey
+            wallet.encrypted_private_key = encrypted_private_key
+            wallet.network = network
+        else:
+            wallet = WalletCredentials(
+                telegram_id=str(telegram_id),
+                wallet_pubkey=wallet_pubkey,
+                encrypted_private_key=encrypted_private_key,
+                network=network
+            )
+            self.session.add(wallet)
+        self.session.commit()
+        return wallet
+    
+    def delete_wallet(self, telegram_id):
+        wallet = self.get_wallet(telegram_id)
+        if wallet:
+            self.session.delete(wallet)
+            self.session.commit()
+            return True
+        return False
+    
     def get_credentials(self, telegram_id):
         return self.session.query(ExchangeCredentials).filter_by(telegram_id=str(telegram_id)).first()
     
@@ -102,6 +200,57 @@ class Database:
             self.session.add(creds)
         self.session.commit()
         return creds
+    
+    def get_strategy_config(self, telegram_id):
+        config = self.session.query(StrategyConfig).filter_by(telegram_id=str(telegram_id)).first()
+        if not config:
+            config = StrategyConfig(telegram_id=str(telegram_id))
+            self.session.add(config)
+            self.session.commit()
+        return config
+    
+    def update_strategy_config(self, telegram_id, **kwargs):
+        config = self.get_strategy_config(telegram_id)
+        for key, value in kwargs.items():
+            setattr(config, key, value)
+        self.session.commit()
+        return config
+    
+    def create_dca_job(self, **kwargs):
+        job = DCAJob(**kwargs)
+        self.session.add(job)
+        self.session.commit()
+        return job
+    
+    def get_active_dca_jobs(self, telegram_id=None):
+        query = self.session.query(DCAJob).filter_by(is_active=True)
+        if telegram_id:
+            query = query.filter_by(telegram_id=str(telegram_id))
+        return query.all()
+    
+    def create_sniper_rule(self, **kwargs):
+        rule = SniperRule(**kwargs)
+        self.session.add(rule)
+        self.session.commit()
+        return rule
+    
+    def get_active_sniper_rules(self, telegram_id=None):
+        query = self.session.query(SniperRule).filter_by(is_active=True)
+        if telegram_id:
+            query = query.filter_by(telegram_id=str(telegram_id))
+        return query.all()
+    
+    def create_limit_order(self, **kwargs):
+        order = LimitOrder(**kwargs)
+        self.session.add(order)
+        self.session.commit()
+        return order
+    
+    def get_active_limit_orders(self, telegram_id=None):
+        query = self.session.query(LimitOrder).filter_by(status='active')
+        if telegram_id:
+            query = query.filter_by(telegram_id=str(telegram_id))
+        return query.all()
     
     def log_trade(self, **kwargs):
         trade_log = TradeLog(**kwargs)
