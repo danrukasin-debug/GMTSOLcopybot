@@ -1107,6 +1107,68 @@ Commands:
 Use the buttons for quick access!
 """
             await query.message.reply_text(help_text, parse_mode='HTML')
+        
+        elif action == "back_to_main":
+            # Return to main menu
+            wallet_data = self.db.get_wallet(user_id)
+            balance_text = "0 SOL ($0.00)"
+            
+            if wallet_data:
+                try:
+                    engine = SolanaCopyTradingEngine(
+                        database=self.db,
+                        bot=context.bot,
+                        use_mainnet=self.use_mainnet
+                    )
+                    balance_info = await engine.get_wallet_balance(user_id)
+                    balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
+                except:
+                    balance_text = "Error fetching balance"
+            
+            network_name = "MAINNET" if self.use_mainnet else "DEVNET"
+            
+            message = f"""
+🤖 <b>GMT.Ai - Solana Trading Bot</b>
+
+Balance: <b>{balance_text}</b>
+Click Refresh to update your balance.
+
+💡 Join our community and start copy trading!
+
+Network: {network_name} 🌐
+"""
+            
+            keyboard = [
+                [
+                    InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                    InlineKeyboardButton("🔴 Sell", callback_data="sell")
+                ],
+                [
+                    InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                    InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+                ],
+                [
+                    InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                    InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
+                ],
+                [
+                    InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
+                    InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+                ],
+                [
+                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
+                    InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+                ],
+                [
+                    InlineKeyboardButton("❓ Help", callback_data="help")
+                ]
+            ]
+            
+            await query.edit_message_text(
+                message,
+                parse_mode='HTML',
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
 
 def create_application():
     token = os.environ.get('TELEGRAM_BOT_TOKEN')
