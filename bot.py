@@ -1,7 +1,8 @@
 import os
 import logging
 import asyncio
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 from database import Database
 from solana_service import SolanaWallet
 from solana_copy_trading import SolanaCopyTradingEngine
@@ -36,38 +37,67 @@ class TradingBot:
             db_user = self.db.create_user(user.id, user.username)
             logger.info(f"New user created: {user.id} ({user.username})")
         
+        wallet_data = self.db.get_wallet(user.id)
+        balance_text = "0 SOL ($0.00)"
+        
+        if wallet_data:
+            try:
+                engine = SolanaCopyTradingEngine(
+                    database=self.db,
+                    bot=context.bot,
+                    use_mainnet=self.use_mainnet
+                )
+                balance_info = await engine.get_wallet_balance(user.id)
+                balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
+            except:
+                balance_text = "0 SOL ($0.00)"
+        
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         
         welcome_message = f"""
-🤖 Welcome to GMT.Ai - Solana Copy Trading Bot!
+🤖 <b>GMT.Ai - Solana Trading Bot</b>
 
-Hello {user.first_name}! Trade on Solana with automated copy trading.
+Balance: <b>{balance_text}</b>
+Click Refresh to update your balance.
 
-📋 Wallet Commands:
-/link_wallet <privateKey> - Link your Solana wallet
-/generate_wallet - Create new wallet
-/balance - Check SOL balance
-/status - View settings
-
-📊 Trading Commands:
-/positions - View open positions
-/limit_order <from> <to> <amount> <price> - Create limit order
-/dca_setup - Configure DCA strategy
-/sniper_setup - Configure sniper bot
-
-🔄 Copy Trading:
-/agree - Accept terms and enable copy trading
-/set_alloc <percent> - Set copy allocation %
-/pause - Pause copying
-/resume - Resume copying
-
-👨‍💼 Admin Commands (Leader Only):
-/admin_trade <from> <to> <usd_amount> - Execute trade
-/admin_stats - View statistics
+💡 Join our community and start copy trading!
 
 Network: {network_name} 🌐
 """
-        await update.message.reply_text(welcome_message)
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                InlineKeyboardButton("🔴 Sell", callback_data="sell")
+            ],
+            [
+                InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+            ],
+            [
+                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
+            ],
+            [
+                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
+                InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            ],
+            [
+                InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
+                InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+            ],
+            [
+                InlineKeyboardButton("❓ Help", callback_data="help")
+            ]
+        ]
+        
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            welcome_message,
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
     
     async def agree(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -463,6 +493,216 @@ Network: {network_name} 🌐
             "Auto-snipe new token listings feature coming soon!\n\n"
             "This will automatically buy new tokens as they launch."
         )
+    
+    async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle inline button callbacks"""
+        query = update.callback_query
+        await query.answer()
+        
+        user_id = query.from_user.id
+        action = query.data
+        
+        if action == "refresh":
+            wallet_data = self.db.get_wallet(user_id)
+            balance_text = "0 SOL ($0.00)"
+            
+            if wallet_data:
+                try:
+                    engine = SolanaCopyTradingEngine(
+                        database=self.db,
+                        bot=context.bot,
+                        use_mainnet=self.use_mainnet
+                    )
+                    balance_info = await engine.get_wallet_balance(user_id)
+                    balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
+                except:
+                    balance_text = "Error fetching balance"
+            
+            network_name = "MAINNET" if self.use_mainnet else "DEVNET"
+            
+            message = f"""
+🤖 <b>GMT.Ai - Solana Trading Bot</b>
+
+Balance: <b>{balance_text}</b>
+Click Refresh to update your balance.
+
+💡 Join our community and start copy trading!
+
+Network: {network_name} 🌐
+"""
+            
+            keyboard = [
+                [
+                    InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                    InlineKeyboardButton("🔴 Sell", callback_data="sell")
+                ],
+                [
+                    InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                    InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+                ],
+                [
+                    InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                    InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
+                ],
+                [
+                    InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
+                    InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+                ],
+                [
+                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
+                    InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+                ],
+                [
+                    InlineKeyboardButton("❓ Help", callback_data="help")
+                ]
+            ]
+            
+            await query.edit_message_text(
+                message,
+                parse_mode='HTML',
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+        
+        elif action == "buy":
+            await query.message.reply_text(
+                "🟢 <b>Buy Tokens</b>\n\n"
+                "Use: /admin_trade <from_token> <to_token> <usd_amount>\n\n"
+                "Example: /admin_trade USDC SOL 100",
+                parse_mode='HTML'
+            )
+        
+        elif action == "sell":
+            await query.message.reply_text(
+                "🔴 <b>Sell Tokens</b>\n\n"
+                "Use: /admin_trade <from_token> <to_token> <usd_amount>\n\n"
+                "Example: /admin_trade SOL USDC 100",
+                parse_mode='HTML'
+            )
+        
+        elif action == "positions":
+            await query.message.reply_text(
+                "📊 <b>Open Positions</b>\n\n"
+                "No open positions yet.\n\n"
+                "Start trading with /admin_trade to see your positions here.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "limit_orders":
+            orders = self.db.get_active_limit_orders(user_id)
+            if orders:
+                text = "📝 <b>Active Limit Orders</b>\n\n"
+                for order in orders:
+                    text += f"• {order.input_token} → {order.output_token}\n"
+                    text += f"  Amount: {order.input_amount} @ ${order.expected_output}\n\n"
+            else:
+                text = "📝 <b>Limit Orders</b>\n\nNo active limit orders.\n\nCreate one with:\n/limit_order <from> <to> <amount> <price>"
+            
+            await query.message.reply_text(text, parse_mode='HTML')
+        
+        elif action == "dca_orders":
+            await query.message.reply_text(
+                "💹 <b>DCA Orders</b>\n\n"
+                "Dollar Cost Averaging coming soon!\n\n"
+                "This will let you automatically buy/sell at regular intervals.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "copy_trade":
+            user = self.db.get_user(user_id)
+            if user:
+                status = "✅ Active" if user.is_subscribed and not user.is_paused else "❌ Inactive"
+                await query.message.reply_text(
+                    f"🔄 <b>Copy Trading</b>\n\n"
+                    f"Status: {status}\n"
+                    f"Allocation: {user.allocation_percentage}%\n\n"
+                    f"Commands:\n"
+                    f"/agree - Enable copy trading\n"
+                    f"/set_alloc <percent> - Set allocation\n"
+                    f"/pause - Pause copying\n"
+                    f"/resume - Resume copying",
+                    parse_mode='HTML'
+                )
+        
+        elif action == "sniper":
+            await query.message.reply_text(
+                "🎯 <b>Sniper Bot</b>\n\n"
+                "Auto-snipe new token launches coming soon!\n\n"
+                "This will automatically buy new tokens as they get listed.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "settings":
+            user = self.db.get_user(user_id)
+            wallet = self.db.get_wallet(user_id)
+            config = self.db.get_strategy_config(user_id)
+            
+            wallet_addr = f"{wallet.wallet_pubkey[:8]}...{wallet.wallet_pubkey[-8:]}" if wallet else "Not linked"
+            
+            settings_text = f"""
+⚙️ <b>Settings</b>
+
+<b>Wallet:</b> {wallet_addr}
+<b>Allocation:</b> {user.allocation_percentage if user else 0}%
+<b>Copy Trading:</b> {'✅' if user and user.is_subscribed else '❌'}
+<b>Paused:</b> {'Yes' if user and user.is_paused else 'No'}
+
+<b>Strategy Features:</b>
+• Limit Orders: {'✅' if config.limit_orders_enabled else '❌'}
+• DCA: {'✅' if config.dca_enabled else '❌'}
+• Sniper: {'✅' if config.sniper_enabled else '❌'}
+
+Commands:
+/generate_wallet - Create new wallet
+/link_wallet - Link existing wallet
+/set_alloc - Change allocation
+"""
+            await query.message.reply_text(settings_text, parse_mode='HTML')
+        
+        elif action == "withdraw":
+            wallet = self.db.get_wallet(user_id)
+            if wallet:
+                await query.message.reply_text(
+                    f"💰 <b>Withdraw</b>\n\n"
+                    f"Your wallet address:\n"
+                    f"<code>{wallet.wallet_pubkey}</code>\n\n"
+                    f"Send SOL/tokens from this address to withdraw.\n\n"
+                    f"⚠️ Always verify the destination address!",
+                    parse_mode='HTML'
+                )
+            else:
+                await query.message.reply_text(
+                    "💰 <b>Withdraw</b>\n\n"
+                    "No wallet linked. Use /generate_wallet first.",
+                    parse_mode='HTML'
+                )
+        
+        elif action == "help":
+            help_text = """
+❓ <b>Help - GMT.Ai Trading Bot</b>
+
+<b>Getting Started:</b>
+1. /generate_wallet - Create wallet
+2. /agree - Enable copy trading
+3. /set_alloc 10 - Set 10% allocation
+
+<b>Wallet Commands:</b>
+/balance - Check balance
+/status - View settings
+/link_wallet - Import wallet
+
+<b>Trading Commands:</b>
+/admin_trade - Execute trades (Admin)
+/limit_order - Create limit order
+/positions - View positions
+
+<b>Copy Trading:</b>
+/pause - Pause copying
+/resume - Resume copying
+
+<b>Support:</b>
+Use /start to go back to main menu
+"""
+            await query.message.reply_text(help_text, parse_mode='HTML')
 
 def create_application():
     token = os.environ.get('TELEGRAM_BOT_TOKEN')
@@ -487,6 +727,8 @@ def create_application():
     application.add_handler(CommandHandler("sniper_setup", bot.sniper_setup))
     application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
     application.add_handler(CommandHandler("admin_stats", bot.admin_stats))
+    
+    application.add_handler(CallbackQueryHandler(bot.button_callback))
     
     return application
 
