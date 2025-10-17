@@ -6,6 +6,7 @@ from telegram.ext import Application, CommandHandler, CallbackQueryHandler, Cont
 from database import Database
 from solana_service import SolanaWallet
 from solana_copy_trading import SolanaCopyTradingEngine
+from conversation_handlers import ConversationHandlers, BUY_FROM_TOKEN, BUY_TO_TOKEN, BUY_AMOUNT, BUY_CONFIRM, SELL_FROM_TOKEN, SELL_TO_TOKEN, SELL_AMOUNT, SELL_CONFIRM, WITHDRAW_TOKEN, WITHDRAW_AMOUNT, WITHDRAW_ADDRESS, WITHDRAW_CONFIRM, LIMIT_TYPE, LIMIT_FROM, LIMIT_TO, LIMIT_AMOUNT, LIMIT_PRICE, LIMIT_CONFIRM, DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM, SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM, WATCHLIST_ACTION, WATCHLIST_TOKEN
 
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -921,111 +922,124 @@ Network: {network_name} 🌐
         elif action == "buy":
             await query.message.reply_text(
                 "🟢 <b>Buy Tokens</b>\n\n"
-                "Use: /buy <from_token> <to_token> <usd_amount>\n\n"
-                "Examples:\n"
-                "• /buy USDC SOL 100\n"
-                "• /buy SOL BONK 50",
+                "Starting interactive buy flow...\n\n"
+                "Type /buy to begin or /cancel to abort.",
                 parse_mode='HTML'
             )
         
         elif action == "sell":
             await query.message.reply_text(
                 "🔴 <b>Sell Tokens</b>\n\n"
-                "Use: /sell <from_token> <to_token> <usd_amount>\n\n"
-                "Examples:\n"
-                "• /sell SOL USDC 100\n"
-                "• /sell BONK USDC 50",
+                "Starting interactive sell flow...\n\n"
+                "Type /sell to begin or /cancel to abort.",
                 parse_mode='HTML'
             )
         
         elif action == "positions":
-            wallet_data = self.db.get_wallet(user_id)
-            
-            if not wallet_data:
-                await query.message.reply_text(
-                    "❌ No wallet found. Use /generate_wallet or /link_wallet first.",
-                    parse_mode='HTML'
-                )
-            else:
-                try:
-                    engine = SolanaCopyTradingEngine(
-                        database=self.db,
-                        bot=context.bot,
-                        use_mainnet=self.use_mainnet
-                    )
-                    
-                    balance_info = await engine.get_wallet_balance(user_id)
-                    
-                    text = "📊 <b>Your Positions</b>\n\n"
-                    text += f"SOL: {balance_info['sol_balance']:.4f} (${balance_info['usd_value']:.2f})\n\n"
-                    text += "💡 Use /buy or /sell to trade tokens!"
-                    
-                    await query.message.reply_text(text, parse_mode='HTML')
-                except Exception as e:
-                    await query.message.reply_text(f"❌ Error: {str(e)}", parse_mode='HTML')
+            await query.message.reply_text(
+                "📊 Fetching your positions...\n\n"
+                "Use /positions to view your holdings.",
+                parse_mode='HTML'
+            )
         
         elif action == "limit_orders":
-            orders = self.db.get_active_limit_orders(user_id)
-            if orders:
-                text = "📝 <b>Active Limit Orders</b>\n\n"
-                for order in orders:
-                    text += f"• {order.input_token} → {order.output_token}\n"
-                    text += f"  Amount: {order.input_amount} @ ${order.expected_output}\n\n"
-            else:
-                text = "📝 <b>Limit Orders</b>\n\nNo active limit orders.\n\nCreate one with:\n/limit_order <from> <to> <amount> <price>"
-            
-            await query.message.reply_text(text, parse_mode='HTML')
+            await query.message.reply_text(
+                "📝 <b>Limit Orders</b>\n\n"
+                "Set limit buy/sell orders at target prices.\n\n"
+                "Type /limit_orders to begin or /cancel to abort.",
+                parse_mode='HTML'
+            )
         
         elif action == "dca_orders":
             await query.message.reply_text(
                 "💹 <b>DCA Orders</b>\n\n"
-                "Dollar Cost Averaging coming soon!\n\n"
-                "This will let you automatically buy/sell at regular intervals.",
+                "Set up Dollar Cost Averaging strategy.\n\n"
+                "Type /dca_orders to begin or /cancel to abort.",
                 parse_mode='HTML'
             )
         
         elif action == "copy_trade":
-            user = self.db.get_user(user_id)
-            following = self.db.get_user_following(str(user_id))
-            
-            if user:
-                status = "✅ Active" if user.is_subscribed and not user.is_paused else "❌ Inactive"
-                
-                text = f"🔄 <b>Copy Trading</b>\n\n"
-                text += f"Status: {status}\n"
-                text += f"Allocation: {user.allocation_percentage}%\n\n"
-                
-                if following:
-                    text += "<b>Following:</b>\n"
-                    leaders = self.db.get_all_leaders(active_only=False)
-                    leader_map = {l.id: l for l in leaders}
-                    
-                    for follow in following:
-                        leader = leader_map.get(follow.leader_id)
-                        if leader:
-                            text += f"• {leader.name} ({follow.copy_percent}%)\n"
-                    text += "\n"
-                else:
-                    text += "Not following any leaders yet.\n\n"
-                
-                text += f"<b>Commands:</b>\n"
-                text += f"/leaders - View available leaders\n"
-                text += f"/follow <name> - Follow a leader\n"
-                text += f"/my_leaders - Your leaders\n"
-                text += f"/pause - Pause copying\n"
-                text += f"/resume - Resume copying"
-                
-                await query.message.reply_text(text, parse_mode='HTML')
+            await query.message.reply_text(
+                "🔄 <b>Copy Trade Manager</b>\n\n"
+                "Manage your followed leaders.\n\n"
+                "Type /copy_trade to open menu.",
+                parse_mode='HTML'
+            )
         
         elif action == "sniper":
             await query.message.reply_text(
                 "🎯 <b>Sniper Bot</b>\n\n"
-                "Auto-snipe new token launches coming soon!\n\n"
-                "This will automatically buy new tokens as they get listed.",
+                "Auto-buy tokens at launch.\n\n"
+                "Type /sniper to begin or /cancel to abort.",
                 parse_mode='HTML'
             )
         
         elif action == "settings":
+            await query.message.reply_text(
+                "⚙️ <b>Settings</b>\n\n"
+                "Manage your bot configuration.\n\n"
+                "Type /settings to open menu.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "withdraw":
+            await query.message.reply_text(
+                "💰 <b>Withdraw Tokens</b>\n\n"
+                "Send tokens to external wallet.\n\n"
+                "Type /withdraw to begin or /cancel to abort.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "watchlist":
+            await query.message.reply_text(
+                "👁️ <b>Watchlist</b>\n\n"
+                "Track tokens with live prices.\n\n"
+                "Type /watchlist to manage.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "rewards":
+            await query.message.reply_text(
+                "🎁 <b>Rewards</b>\n\n"
+                "View referral rewards and stats.\n\n"
+                "Type /rewards to view details.",
+                parse_mode='HTML'
+            )
+        
+        elif action == "help":
+            help_text = """
+❓ <b>GMT.Ai Help</b>
+
+<b>💼 Wallet</b>
+/generate_wallet - Create wallet
+/balance - Check balance
+/positions - View holdings
+/withdraw - Send tokens
+
+<b>💱 Trading</b>
+/buy - Buy tokens
+/sell - Sell tokens
+/limit_orders - Set limit orders
+/dca_orders - Setup DCA
+/sniper - Auto-snipe tokens
+
+<b>🔄 Copy Trading</b>
+/leaders - View leaders
+/follow - Follow leader
+/my_leaders - Your leaders
+/copy_trade - Manage copying
+
+<b>🎁 Other</b>
+/rewards - Referral rewards
+/watchlist - Track tokens
+/settings - Bot settings
+
+Use the buttons for quick access!
+"""
+            await query.message.reply_text(help_text, parse_mode='HTML')
+        
+        # Handle old action mapping
+        elif action == "old_settings":
             user = self.db.get_user(user_id)
             wallet = self.db.get_wallet(user_id)
             config = self.db.get_strategy_config(user_id)
@@ -1108,6 +1122,11 @@ def create_application():
     application = Application.builder().token(token).build()
     bot = TradingBot()
     
+    # Initialize conversation handlers
+    use_mainnet = os.getenv('NETWORK', 'devnet').lower() == 'mainnet'
+    conv_handlers = ConversationHandlers(bot.db, use_mainnet)
+    
+    # Basic commands
     application.add_handler(CommandHandler("start", bot.start))
     application.add_handler(CommandHandler("agree", bot.agree))
     application.add_handler(CommandHandler("link_wallet", bot.link_wallet))
@@ -1118,25 +1137,121 @@ def create_application():
     application.add_handler(CommandHandler("pause", bot.pause))
     application.add_handler(CommandHandler("resume", bot.resume))
     
-    application.add_handler(CommandHandler("buy", bot.buy))
-    application.add_handler(CommandHandler("sell", bot.sell))
-    application.add_handler(CommandHandler("positions", bot.positions))
-    application.add_handler(CommandHandler("withdraw", bot.withdraw))
+    # Buy conversation handler
+    buy_conv = ConversationHandler(
+        entry_points=[CommandHandler("buy", conv_handlers.buy_start)],
+        states={
+            BUY_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_from_token)],
+            BUY_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_to_token)],
+            BUY_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_amount)],
+            BUY_CONFIRM: [CallbackQueryHandler(conv_handlers.buy_confirm, pattern="^buy_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(buy_conv)
+    
+    # Sell conversation handler
+    sell_conv = ConversationHandler(
+        entry_points=[CommandHandler("sell", conv_handlers.sell_start)],
+        states={
+            SELL_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_from_token)],
+            SELL_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_to_token)],
+            SELL_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_amount)],
+            SELL_CONFIRM: [CallbackQueryHandler(conv_handlers.sell_confirm, pattern="^sell_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(sell_conv)
+    
+    # Withdraw conversation handler
+    withdraw_conv = ConversationHandler(
+        entry_points=[CommandHandler("withdraw", conv_handlers.withdraw_start)],
+        states={
+            WITHDRAW_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)],
+            WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_amount)],
+            WITHDRAW_ADDRESS: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_address)],
+            WITHDRAW_CONFIRM: [CallbackQueryHandler(conv_handlers.withdraw_confirm, pattern="^withdraw_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(withdraw_conv)
+    
+    # Limit orders conversation handler
+    limit_conv = ConversationHandler(
+        entry_points=[CommandHandler("limit_orders", conv_handlers.limit_orders_start)],
+        states={
+            LIMIT_TYPE: [CallbackQueryHandler(conv_handlers.limit_type, pattern="^limit_(buy|sell)$")],
+            LIMIT_FROM: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_from)],
+            LIMIT_TO: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_to)],
+            LIMIT_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_amount)],
+            LIMIT_PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_price)],
+            LIMIT_CONFIRM: [CallbackQueryHandler(conv_handlers.limit_confirm, pattern="^limit_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(limit_conv)
+    
+    # DCA conversation handler
+    dca_conv = ConversationHandler(
+        entry_points=[CommandHandler("dca_orders", conv_handlers.dca_start)],
+        states={
+            DCA_TOKEN_PAIR: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_token_pair)],
+            DCA_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_amount)],
+            DCA_INTERVAL: [CallbackQueryHandler(conv_handlers.dca_interval, pattern="^dca_")],
+            DCA_DURATION: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_duration)],
+            DCA_CONFIRM: [CallbackQueryHandler(conv_handlers.dca_confirm, pattern="^dca_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(dca_conv)
+    
+    # Sniper conversation handler
+    sniper_conv = ConversationHandler(
+        entry_points=[CommandHandler("sniper", conv_handlers.sniper_start)],
+        states={
+            SNIPER_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_token)],
+            SNIPER_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_amount)],
+            SNIPER_CONFIRM: [CallbackQueryHandler(conv_handlers.sniper_confirm, pattern="^sniper_confirm_")]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(sniper_conv)
+    
+    # Watchlist conversation handler
+    watchlist_conv = ConversationHandler(
+        entry_points=[CommandHandler("watchlist", conv_handlers.watchlist_start)],
+        states={
+            WATCHLIST_ACTION: [CallbackQueryHandler(conv_handlers.watchlist_action, pattern="^watchlist_")],
+            WATCHLIST_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.watchlist_token)]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(watchlist_conv)
+    
+    # Simple command handlers
+    application.add_handler(CommandHandler("positions", conv_handlers.positions))
+    application.add_handler(CommandHandler("rewards", conv_handlers.rewards))
+    application.add_handler(CommandHandler("settings", conv_handlers.settings))
+    application.add_handler(CommandHandler("copy_trade", conv_handlers.copy_trade_menu))
     application.add_handler(CommandHandler("help", bot.help_command))
     
+    # Legacy handlers
     application.add_handler(CommandHandler("limit_order", bot.limit_order))
     application.add_handler(CommandHandler("dca_setup", bot.dca_setup))
     application.add_handler(CommandHandler("sniper_setup", bot.sniper_setup))
     
+    # Leader commands
     application.add_handler(CommandHandler("leaders", bot.leaders))
     application.add_handler(CommandHandler("follow", bot.follow))
     application.add_handler(CommandHandler("unfollow", bot.unfollow))
     application.add_handler(CommandHandler("my_leaders", bot.my_leaders))
     
+    # Admin commands
     application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
     application.add_handler(CommandHandler("admin_stats", bot.admin_stats))
     application.add_handler(CommandHandler("add_leader", bot.admin_add_leader))
     
+    # Button callback handler (must be last)
     application.add_handler(CallbackQueryHandler(bot.button_callback))
     
     return application

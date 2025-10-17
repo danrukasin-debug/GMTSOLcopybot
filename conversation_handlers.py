@@ -749,6 +749,122 @@ class ConversationHandlers:
         context.user_data.clear()
         return ConversationHandler.END
     
+    # ========== REWARDS HANDLER ==========
+    async def rewards(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show rewards and referral info"""
+        user_id = update.effective_user.id
+        
+        referral_code = f"GMT{user_id}"
+        
+        await update.message.reply_text(
+            "🎁 <b>Rewards Program</b>\n\n"
+            f"Your Referral Code: <code>{referral_code}</code>\n\n"
+            "📊 Your Stats:\n"
+            "• Total Volume: $0\n"
+            "• Referrals: 0\n"
+            "• Rewards Earned: $0\n\n"
+            "💡 Share your referral code to earn rewards!\n\n"
+            "⚠️ Full rewards system coming soon.",
+            parse_mode='HTML'
+        )
+    
+    # ========== SETTINGS HANDLER ==========
+    async def settings(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show settings menu"""
+        user_id = update.effective_user.id
+        user = self.db.get_user(user_id)
+        wallet_data = self.db.get_wallet(user_id)
+        
+        network = "MAINNET" if self.use_mainnet else "DEVNET"
+        wallet_status = "✅ Connected" if wallet_data else "❌ Not Connected"
+        copy_status = "🟢 Active" if (user and user.copy_trading_enabled) else "🔴 Paused"
+        
+        keyboard = [
+            [InlineKeyboardButton("🔗 Wallet Connection", callback_data="settings_wallet")],
+            [InlineKeyboardButton("🌐 Network Settings", callback_data="settings_network")],
+            [InlineKeyboardButton("📊 Copy Trade Settings", callback_data="settings_copytrade")],
+            [InlineKeyboardButton("⚙️ Advanced Settings", callback_data="settings_advanced")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            "⚙️ <b>Settings</b>\n\n"
+            f"Wallet: {wallet_status}\n"
+            f"Network: {network}\n"
+            f"Copy Trading: {copy_status}\n\n"
+            "Choose a setting to configure:",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+    
+    # ========== COPY TRADE MENU HANDLER ==========
+    async def copy_trade_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show copy trade management menu"""
+        user_id = update.effective_user.id
+        
+        # Get leaders user is following
+        followers = self.db.get_user_followers(user_id)
+        
+        keyboard = [
+            [InlineKeyboardButton("➕ Follow New Leader", callback_data="copytrade_add")],
+            [InlineKeyboardButton("➖ Unfollow Leader", callback_data="copytrade_remove")],
+            [InlineKeyboardButton("👥 My Leaders", callback_data="copytrade_view")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        following_count = len(followers) if followers else 0
+        
+        await update.message.reply_text(
+            "🔄 <b>Copy Trade Manager</b>\n\n"
+            f"Following: {following_count} leaders\n\n"
+            "Choose an action:",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+    
+    # ========== POSITIONS HANDLER ==========
+    async def positions(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show token positions and P/L"""
+        user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            await update.message.reply_text(
+                "❌ No wallet found.\n\n"
+                "Use /generate_wallet or /link_wallet first."
+            )
+            return
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            balance_info = await engine.get_wallet_balance(user_id)
+            
+            positions_text = (
+                "📊 <b>Your Positions</b>\n\n"
+                f"💰 SOL: {balance_info['sol_balance']:.4f} (${balance_info['usd_value']:.2f})\n\n"
+                "📈 Other tokens coming soon!\n"
+                "💡 Full portfolio tracking in development."
+            )
+            
+            keyboard = [
+                [InlineKeyboardButton("🔄 Refresh", callback_data="refresh")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.message.reply_text(
+                positions_text,
+                parse_mode='HTML',
+                reply_markup=reply_markup
+            )
+        except Exception as e:
+            await update.message.reply_text(
+                f"❌ Error fetching positions: {str(e)}"
+            )
+    
     # ========== CANCEL HANDLER ==========
     async def cancel(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Cancel current conversation"""
