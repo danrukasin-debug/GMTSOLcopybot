@@ -81,7 +81,6 @@ class Database:
         if user:
             for key, value in kwargs.items():
                 setattr(user, key, value)
-            user.updated_at = datetime.utcnow()
             self.session.commit()
         return user
     
@@ -93,7 +92,6 @@ class Database:
         if creds:
             creds.encrypted_api_key = encrypted_api_key
             creds.encrypted_api_secret = encrypted_api_secret
-            creds.updated_at = datetime.utcnow()
         else:
             creds = ExchangeCredentials(
                 telegram_id=str(telegram_id),
