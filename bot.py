@@ -864,7 +864,11 @@ Need help? Contact @YourSupport
             # Let ConversationHandler handle it
             return
         
-        await query.answer()
+        # Answer callback query, ignore if already expired
+        try:
+            await query.answer()
+        except Exception as e:
+            logger.warning(f"Could not answer callback query: {e}")
         
         user_id = query.from_user.id
         action = query.data
