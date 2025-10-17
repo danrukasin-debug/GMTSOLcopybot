@@ -853,6 +853,17 @@ Need help? Contact @YourSupport
     async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
         """Handle inline button callbacks"""
         query = update.callback_query
+        
+        # Skip callbacks handled by ConversationHandlers
+        conversation_callbacks = [
+            'copytrade_new', 'config_tag', 'config_buy_pct', 'config_buy_gas',
+            'config_sell_gas', 'config_slippage', 'config_advanced', 
+            'config_copy_sells', 'config_auto_sell', 'copytrade_save', 'copytrade_cancel'
+        ]
+        if query.data in conversation_callbacks:
+            # Let ConversationHandler handle it
+            return
+        
         await query.answer()
         
         user_id = query.from_user.id
@@ -1326,8 +1337,7 @@ def create_application():
             ],
             COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_handle_input)]
         },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)],
-        per_message=True
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
     )
     application.add_handler(copytrade_conv)
     
