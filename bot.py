@@ -958,13 +958,7 @@ Network: {network_name} 🌐
                 parse_mode='HTML'
             )
         
-        elif action == "copy_trade":
-            await query.message.reply_text(
-                "🔄 <b>Copy Trade Manager</b>\n\n"
-                "Manage your followed leaders.\n\n"
-                "Type /copy_trade to open menu.",
-                parse_mode='HTML'
-            )
+        # copy_trade is handled by dedicated ConversationHandler, skip here
         
         elif action == "sniper":
             await query.message.reply_text(
