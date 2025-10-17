@@ -41,6 +41,27 @@ class ExchangeCredentials(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class LeaderWallet(Base):
+    __tablename__ = 'leader_wallets'
+    
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False, unique=True)
+    wallet_address = Column(String, nullable=False, unique=True)
+    description = Column(String)
+    is_active = Column(Boolean, default=True)
+    total_followers = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class FollowerLeader(Base):
+    __tablename__ = 'follower_leaders'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False)
+    leader_id = Column(Integer, nullable=False)
+    copy_percent = Column(Float, default=100.0)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 class StrategyConfig(Base):
     __tablename__ = 'strategy_config'
     
@@ -270,6 +291,69 @@ class Database:
         if telegram_id:
             query = query.filter_by(follower_telegram_id=str(telegram_id))
         return query.order_by(TradeLog.timestamp.desc()).limit(limit).all()
+    
+    def create_leader(self, name: str, wallet_address: str, description: str = ""):
+        leader = LeaderWallet(
+            name=name,
+            wallet_address=wallet_address,
+            description=description
+        )
+        self.session.add(leader)
+        self.session.commit()
+        return leader
+    
+    def get_all_leaders(self, active_only=True):
+        query = self.session.query(LeaderWallet)
+        if active_only:
+            query = query.filter_by(is_active=True)
+        return query.all()
+    
+    def get_leader_by_address(self, wallet_address: str):
+        return self.session.query(LeaderWallet).filter_by(wallet_address=wallet_address).first()
+    
+    def follow_leader(self, telegram_id: str, leader_id: int, copy_percent: float = 100.0):
+        existing = self.session.query(FollowerLeader).filter_by(
+            telegram_id=str(telegram_id),
+            leader_id=leader_id
+        ).first()
+        
+        if existing:
+            existing.is_active = True
+            existing.copy_percent = copy_percent
+        else:
+            follow = FollowerLeader(
+                telegram_id=str(telegram_id),
+                leader_id=leader_id,
+                copy_percent=copy_percent
+            )
+            self.session.add(follow)
+        
+        self.session.commit()
+        return True
+    
+    def unfollow_leader(self, telegram_id: str, leader_id: int):
+        follow = self.session.query(FollowerLeader).filter_by(
+            telegram_id=str(telegram_id),
+            leader_id=leader_id
+        ).first()
+        
+        if follow:
+            follow.is_active = False
+            self.session.commit()
+            return True
+        return False
+    
+    def get_user_following(self, telegram_id: str):
+        return self.session.query(FollowerLeader).filter_by(
+            telegram_id=str(telegram_id),
+            is_active=True
+        ).all()
+    
+    def get_leader_followers(self, leader_id: int):
+        return self.session.query(FollowerLeader).filter_by(
+            leader_id=leader_id,
+            is_active=True
+        ).all()
     
     def close(self):
         self.session.close()
