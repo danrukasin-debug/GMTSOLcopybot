@@ -1,0 +1,53 @@
+I want you to create a complete Telegram copy-trading bot, similar to nestor_trojanbot on Telegram.
+The bot should allow one leader (master trader) to post or execute trades, and automatically copy those trades for all subscribed followers who have connected their exchange accounts and set allocation percentages.
+
+The bot will be named Trojan.
+
+⸻
+
+🧠 Overview
+
+Build a Telegram bot that connects to an exchange (start with Binance via ccxt), listens to the leader’s trade commands, and automatically executes the same trades for followers according to their individual allocations.
+
+It should have a Telegram user interface, handle user subscriptions securely, encrypt API keys, log every trade, and be deployable directly on Replit.
+
+⸻
+
+⚙️ Core Features
+	1.	Telegram Bot Interface
+	•	Use the python-telegram-bot library (or aiogram if needed).
+	•	Users can start, subscribe, set allocation %, pause/resume, and check status.
+	•	The admin (leader) can send trades and manage followers.
+	2.	Copy Trading Logic
+	•	When the leader performs a trade (via /admin_trade command or exchange listener), all followers automatically copy that trade proportionally to their allocation.
+	•	Allocation = percentage of follower balance used for each trade.
+	3.	Exchange Integration
+	•	Use ccxt to connect to Binance.
+	•	Support buy/sell for spot trading pairs like BTC/USDT, NUB/SOL, etc.
+	•	Allow both MARKET and LIMIT order types.
+	•	Fetch ticker data to compute amount from trade value.
+	•	Include dry-run simulation mode (DRY_RUN=true).
+	4.	User Management
+	•	Each follower can:
+	•	Connect their API key + secret
+	•	Set an allocation percentage (e.g., 10%)
+	•	Pause/resume copying
+	•	View current status
+	•	Store user data in SQLite (simple, persistent in Replit).
+	•	Encrypt API keys with cryptography.Fernet using a key from environment variables.
+	5.	Admin (Leader) Controls
+	•	/admin_trade to send a trade signal manually.
+	•	Admin can view user stats, force pause, or broadcast a message.
+	•	Admin ID stored as environment variable ADMIN_TELEGRAM_ID.
+	6.	Risk & Security
+	•	Require /agree before copying trades.
+	•	Encrypt and decrypt API keys safely.
+	•	Catch and log all API errors (without exposing secrets).
+	•	Limit trade size per user.
+	•	Log every copied trade with timestamp and response.
+	7.	Trade Logging
+	•	Log each leader trade + each follower’s result into an SQLite table.
+	•	Store status, amount, exchange order ID, and timestamp.
+	8.	Notifications
+	•	Followers get a Telegram message each time a copied trade is executed.
+	•	Include price, pair, trade direction, and status.
