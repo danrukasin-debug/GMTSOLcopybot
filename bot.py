@@ -893,6 +893,8 @@ def create_application():
     return application
 
 async def run_bot():
+    from transaction_monitor import TransactionMonitor
+    
     application = create_application()
     await application.initialize()
     await application.start()
@@ -900,9 +902,18 @@ async def run_bot():
     
     logger.info("GMT.Ai Solana bot is running...")
     
+    use_mainnet = os.environ.get('NETWORK', 'devnet').upper() == 'MAINNET'
+    db = Database()
+    
+    monitor = TransactionMonitor(db, application.bot, use_mainnet=use_mainnet)
+    
+    monitor_task = asyncio.create_task(monitor.start_monitoring())
+    logger.info("Transaction monitor started for multi-leader copy trading...")
+    
     try:
         await asyncio.Event().wait()
     finally:
+        await monitor.stop_monitoring()
         await application.updater.stop()
         await application.stop()
         await application.shutdown()
