@@ -431,8 +431,9 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
             await update.message.reply_text("⛔ Admin only command.")
             return
         
+        from database import User
         followers = self.db.get_all_active_followers()
-        all_users = self.db.session.query(self.db.session.query(Database).count()).scalar()
+        all_users = self.db.session.query(User).count()
         
         stats = f"""
 📊 Bot Statistics
