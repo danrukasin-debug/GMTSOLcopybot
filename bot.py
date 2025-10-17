@@ -426,6 +426,15 @@ Network: {network_name} 🌐
         """Buy tokens via Jupiter DEX"""
         user_id = update.effective_user.id
         
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            await update.message.reply_text(
+                "❌ No wallet found.\n\n"
+                "Use /generate_wallet or /link_wallet first to create your wallet.",
+                parse_mode='HTML'
+            )
+            return
+        
         if len(context.args) < 3:
             await update.message.reply_text(
                 "🟢 <b>Buy Tokens</b>\n\n"
@@ -480,6 +489,15 @@ Network: {network_name} 🌐
     async def sell(self, update, context: ContextTypes.DEFAULT_TYPE):
         """Sell tokens via Jupiter DEX"""
         user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            await update.message.reply_text(
+                "❌ No wallet found.\n\n"
+                "Use /generate_wallet or /link_wallet first to create your wallet.",
+                parse_mode='HTML'
+            )
+            return
         
         if len(context.args) < 3:
             await update.message.reply_text(
