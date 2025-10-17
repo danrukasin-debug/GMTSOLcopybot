@@ -11,12 +11,13 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 
 ### Core Components
 1. **bot.py** - Telegram bot interface with Solana wallet and trading commands
-2. **database.py** - PostgreSQL database models for users, wallets, strategies, orders, and trade logs
-3. **encryption.py** - Fernet encryption utilities for secure private key storage
-4. **solana_service.py** - Solana RPC integration and Jupiter DEX connectivity
-5. **solana_copy_trading.py** - Copy trading engine for Solana with USD-based allocation
-6. **transaction_monitor.py** - Background service monitoring leader transactions for auto-copy
-7. **main.py** - Application entry point with environment validation
+2. **conversation_handlers.py** - Interactive multi-step conversation flows using ConversationHandler pattern
+3. **database.py** - PostgreSQL database models for users, wallets, strategies, orders, and trade logs
+4. **encryption.py** - Fernet encryption utilities for secure private key storage
+5. **solana_service.py** - Solana RPC integration and Jupiter DEX connectivity
+6. **solana_copy_trading.py** - Copy trading engine for Solana with USD-based allocation
+7. **transaction_monitor.py** - Background service monitoring leader transactions for auto-copy
+8. **main.py** - Application entry point with environment validation
 
 ### Database Schema
 - **users** - User profiles, allocation settings, subscription status
@@ -42,10 +43,16 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - ✅ Risk management with allocation limits
 - ✅ Dry-run mode for testing
 - ✅ **Trojan-style inline keyboard UI** - Professional green button interface
-- ✅ Limit orders (Jupiter API)
+- ✅ **Interactive conversation handlers** - Step-by-step guided flows for all trading operations
+- ✅ Buy/Sell tokens with multi-step prompts
+- ✅ Limit orders with interactive configuration
+- ✅ DCA (Dollar Cost Averaging) with schedule setup
+- ✅ Sniper bot for new token launches
+- ✅ Watchlist with live price tracking
+- ✅ Rewards and referral tracking
+- ✅ Withdraw to external wallets
+- ✅ Settings and preferences management
 - ✅ Balance checking and wallet management
-- 🔄 DCA (Dollar Cost Averaging) - Coming soon
-- 🔄 Sniper for new token listings - Coming soon
 
 ## User Commands
 
@@ -66,11 +73,20 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - `/pause` - Temporarily stop copying trades
 - `/resume` - Resume copying trades
 
-### Advanced Features
-- `/positions` - View open positions (coming soon)
-- `/limit_order <from> <to> <amount> <price>` - Create limit order
-- `/dca_setup` - Configure DCA strategy (coming soon)
-- `/sniper_setup` - Configure sniper bot (coming soon)
+### Interactive Trading Commands (ConversationHandler-based)
+- `/buy` - Interactive buy flow: select token → enter amount → confirm → execute
+- `/sell` - Interactive sell flow: select token → enter amount → confirm → execute
+- `/positions` - View all token holdings with unrealized P/L and portfolio value
+- `/limit_orders` - Interactive limit order setup: buy/sell → tokens → amount → price → confirm
+- `/dca_orders` - Configure DCA: token pair → amount → interval (6h/12h/24h) → duration → confirm
+- `/sniper` - Set auto-buy at launch: token mint → amount → confirm
+- `/watchlist` - Add/remove/view tokens with live price tracking and refresh
+- `/withdraw` - Withdraw tokens: select token → amount → destination address → confirm
+- `/copy_trade` - Interactive copy trade menu: add/remove/view leaders with inline buttons
+- `/rewards` - View referral codes and volume-based rewards tracking
+- `/settings` - Manage wallet, network, and copy-trade preferences
+- `/help` - Display all available commands with usage instructions
+- `/refresh` - Refresh current display (positions, watchlist, etc.)
 
 ## Admin Commands
 - `/add_leader <name> <wallet_address> [description]` - Register a new leader wallet
