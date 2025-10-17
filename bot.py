@@ -422,11 +422,202 @@ Network: {network_name} 🌐
         
         await update.message.reply_text(stats_text)
     
+    async def buy(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Buy tokens via Jupiter DEX"""
+        user_id = update.effective_user.id
+        
+        if len(context.args) < 3:
+            await update.message.reply_text(
+                "🟢 <b>Buy Tokens</b>\n\n"
+                "Usage: /buy <from_token> <to_token> <usd_amount>\n\n"
+                "Examples:\n"
+                "• /buy USDC SOL 100\n"
+                "• /buy SOL BONK 50\n\n"
+                "This swaps using Jupiter aggregator for best price.",
+                parse_mode='HTML'
+            )
+            return
+        
+        from_token = context.args[0].upper()
+        to_token = context.args[1].upper()
+        
+        try:
+            usd_amount = float(context.args[2])
+        except ValueError:
+            await update.message.reply_text("❌ Invalid USD amount")
+            return
+        
+        await update.message.reply_text(f"🔄 Executing swap: {from_token} → {to_token} (${usd_amount:.2f})...")
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            
+            success = await engine.execute_follower_copy_trade(
+                follower_telegram_id=str(user_id),
+                input_token=from_token,
+                output_token=to_token,
+                usd_amount=usd_amount,
+                slippage_bps=50
+            )
+            
+            if success:
+                await update.message.reply_text(
+                    f"✅ <b>Swap Successful!</b>\n\n"
+                    f"{from_token} → {to_token}\n"
+                    f"Amount: ${usd_amount:.2f}",
+                    parse_mode='HTML'
+                )
+            else:
+                await update.message.reply_text("❌ Swap failed. Check your balance and try again.")
+                
+        except Exception as e:
+            await update.message.reply_text(f"❌ Error: {str(e)}")
+    
+    async def sell(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Sell tokens via Jupiter DEX"""
+        user_id = update.effective_user.id
+        
+        if len(context.args) < 3:
+            await update.message.reply_text(
+                "🔴 <b>Sell Tokens</b>\n\n"
+                "Usage: /sell <from_token> <to_token> <usd_amount>\n\n"
+                "Examples:\n"
+                "• /sell SOL USDC 100\n"
+                "• /sell BONK USDC 50\n\n"
+                "Swaps to USDC or other tokens using Jupiter.",
+                parse_mode='HTML'
+            )
+            return
+        
+        from_token = context.args[0].upper()
+        to_token = context.args[1].upper()
+        
+        try:
+            usd_amount = float(context.args[2])
+        except ValueError:
+            await update.message.reply_text("❌ Invalid USD amount")
+            return
+        
+        await update.message.reply_text(f"🔄 Executing swap: {from_token} → {to_token} (${usd_amount:.2f})...")
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            
+            success = await engine.execute_follower_copy_trade(
+                follower_telegram_id=str(user_id),
+                input_token=from_token,
+                output_token=to_token,
+                usd_amount=usd_amount,
+                slippage_bps=50
+            )
+            
+            if success:
+                await update.message.reply_text(
+                    f"✅ <b>Swap Successful!</b>\n\n"
+                    f"{from_token} → {to_token}\n"
+                    f"Amount: ${usd_amount:.2f}",
+                    parse_mode='HTML'
+                )
+            else:
+                await update.message.reply_text("❌ Swap failed. Check your balance and try again.")
+                
+        except Exception as e:
+            await update.message.reply_text(f"❌ Error: {str(e)}")
+    
     async def positions(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show current token holdings"""
+        user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        
+        if not wallet_data:
+            await update.message.reply_text("❌ No wallet found. Use /generate_wallet or /link_wallet first.")
+            return
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            
+            balance_info = await engine.get_wallet_balance(user_id)
+            
+            text = "📊 <b>Your Positions</b>\n\n"
+            text += f"SOL: {balance_info['sol_balance']:.4f} (${balance_info['usd_value']:.2f})\n\n"
+            text += "💡 More token balances coming soon!"
+            
+            await update.message.reply_text(text, parse_mode='HTML')
+            
+        except Exception as e:
+            await update.message.reply_text(f"❌ Error fetching positions: {str(e)}")
+    
+    async def withdraw(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Withdraw tokens to external wallet"""
+        if len(context.args) < 3:
+            await update.message.reply_text(
+                "💰 <b>Withdraw Tokens</b>\n\n"
+                "Usage: /withdraw <token> <amount> <destination_address>\n\n"
+                "Examples:\n"
+                "• /withdraw SOL 1.5 8jY3xzJ4...\n"
+                "• /withdraw USDC 100 5kT9wM2...\n\n"
+                "⚠️ Double-check destination address!",
+                parse_mode='HTML'
+            )
+            return
+        
         await update.message.reply_text(
-            "📊 Positions\n\n"
-            "Feature coming soon! Track your open positions here."
+            "💰 <b>Withdraw Feature</b>\n\n"
+            "Coming soon! You'll be able to withdraw tokens to any Solana address.\n\n"
+            "For now, export your private key with /status and use Phantom wallet.",
+            parse_mode='HTML'
         )
+    
+    async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show help text"""
+        help_text = """
+🤖 <b>GMT.Ai Command Reference</b>
+
+<b>💼 Wallet</b>
+/generate_wallet - Create new Solana wallet
+/link_wallet - Import existing wallet
+/balance - Check SOL balance
+/withdraw - Withdraw to external address
+
+<b>💱 Trading</b>
+/buy - Buy tokens via Jupiter DEX
+/sell - Sell tokens
+/positions - View your holdings
+/limit_order - Set limit orders
+
+<b>🔄 Copy Trading</b>
+/leaders - View available leaders
+/follow - Follow a leader wallet
+/unfollow - Stop following a leader
+/my_leaders - Your followed leaders
+/pause - Pause copy trading
+/resume - Resume copy trading
+
+<b>⚙️ Settings</b>
+/status - View account info
+/set_alloc - Set allocation %
+/agree - Accept terms
+
+<b>🎯 Advanced</b>
+/dca_setup - Dollar cost averaging
+/sniper_setup - Auto-snipe new tokens
+
+Need help? Contact @YourSupport
+"""
+        await update.message.reply_text(help_text, parse_mode='HTML')
     
     async def limit_order(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -702,26 +893,48 @@ Network: {network_name} 🌐
         elif action == "buy":
             await query.message.reply_text(
                 "🟢 <b>Buy Tokens</b>\n\n"
-                "Use: /admin_trade <from_token> <to_token> <usd_amount>\n\n"
-                "Example: /admin_trade USDC SOL 100",
+                "Use: /buy <from_token> <to_token> <usd_amount>\n\n"
+                "Examples:\n"
+                "• /buy USDC SOL 100\n"
+                "• /buy SOL BONK 50",
                 parse_mode='HTML'
             )
         
         elif action == "sell":
             await query.message.reply_text(
                 "🔴 <b>Sell Tokens</b>\n\n"
-                "Use: /admin_trade <from_token> <to_token> <usd_amount>\n\n"
-                "Example: /admin_trade SOL USDC 100",
+                "Use: /sell <from_token> <to_token> <usd_amount>\n\n"
+                "Examples:\n"
+                "• /sell SOL USDC 100\n"
+                "• /sell BONK USDC 50",
                 parse_mode='HTML'
             )
         
         elif action == "positions":
-            await query.message.reply_text(
-                "📊 <b>Open Positions</b>\n\n"
-                "No open positions yet.\n\n"
-                "Start trading with /admin_trade to see your positions here.",
-                parse_mode='HTML'
-            )
+            wallet_data = self.db.get_wallet(user_id)
+            
+            if not wallet_data:
+                await query.message.reply_text(
+                    "❌ No wallet found. Use /generate_wallet or /link_wallet first.",
+                    parse_mode='HTML'
+                )
+            else:
+                try:
+                    engine = SolanaCopyTradingEngine(
+                        database=self.db,
+                        bot=context.bot,
+                        use_mainnet=self.use_mainnet
+                    )
+                    
+                    balance_info = await engine.get_wallet_balance(user_id)
+                    
+                    text = "📊 <b>Your Positions</b>\n\n"
+                    text += f"SOL: {balance_info['sol_balance']:.4f} (${balance_info['usd_value']:.2f})\n\n"
+                    text += "💡 Use /buy or /sell to trade tokens!"
+                    
+                    await query.message.reply_text(text, parse_mode='HTML')
+                except Exception as e:
+                    await query.message.reply_text(f"❌ Error: {str(e)}", parse_mode='HTML')
         
         elif action == "limit_orders":
             orders = self.db.get_active_limit_orders(user_id)
@@ -815,11 +1028,12 @@ Commands:
             wallet = self.db.get_wallet(user_id)
             if wallet:
                 await query.message.reply_text(
-                    f"💰 <b>Withdraw</b>\n\n"
-                    f"Your wallet address:\n"
+                    f"💰 <b>Withdraw Tokens</b>\n\n"
+                    f"Your wallet:\n"
                     f"<code>{wallet.wallet_pubkey}</code>\n\n"
-                    f"Send SOL/tokens from this address to withdraw.\n\n"
-                    f"⚠️ Always verify the destination address!",
+                    f"Use: /withdraw <token> <amount> <address>\n\n"
+                    f"Example: /withdraw SOL 1.5 8jY3...\n\n"
+                    f"⚠️ Double-check destination address!",
                     parse_mode='HTML'
                 )
             else:
@@ -831,29 +1045,30 @@ Commands:
         
         elif action == "help":
             help_text = """
-❓ <b>Help - GMT.Ai Trading Bot</b>
+❓ <b>GMT.Ai Help</b>
 
-<b>Getting Started:</b>
-1. /generate_wallet - Create wallet
-2. /agree - Enable copy trading
-3. /set_alloc 10 - Set 10% allocation
-
-<b>Wallet Commands:</b>
+<b>💼 Wallet</b>
+/generate_wallet - Create wallet
 /balance - Check balance
-/status - View settings
-/link_wallet - Import wallet
+/positions - View holdings
+/withdraw - Send tokens
 
-<b>Trading Commands:</b>
-/admin_trade - Execute trades (Admin)
-/limit_order - Create limit order
-/positions - View positions
+<b>💱 Trading</b>
+/buy - Buy tokens
+/sell - Sell tokens
+/limit_order - Set limit orders
 
-<b>Copy Trading:</b>
-/pause - Pause copying
-/resume - Resume copying
+<b>🔄 Copy Trading</b>
+/leaders - View leaders
+/follow - Follow leader
+/my_leaders - Your leaders
 
-<b>Support:</b>
-Use /start to go back to main menu
+<b>⚙️ Settings</b>
+/status - Account info
+/set_alloc - Set allocation %
+/agree - Accept terms
+
+Use the buttons for quick access!
 """
             await query.message.reply_text(help_text, parse_mode='HTML')
 
@@ -874,7 +1089,13 @@ def create_application():
     application.add_handler(CommandHandler("set_alloc", bot.set_alloc))
     application.add_handler(CommandHandler("pause", bot.pause))
     application.add_handler(CommandHandler("resume", bot.resume))
+    
+    application.add_handler(CommandHandler("buy", bot.buy))
+    application.add_handler(CommandHandler("sell", bot.sell))
     application.add_handler(CommandHandler("positions", bot.positions))
+    application.add_handler(CommandHandler("withdraw", bot.withdraw))
+    application.add_handler(CommandHandler("help", bot.help_command))
+    
     application.add_handler(CommandHandler("limit_order", bot.limit_order))
     application.add_handler(CommandHandler("dca_setup", bot.dca_setup))
     application.add_handler(CommandHandler("sniper_setup", bot.sniper_setup))
