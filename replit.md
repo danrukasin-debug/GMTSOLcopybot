@@ -5,7 +5,7 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 
 ## Project Status
 **Date:** October 17, 2025
-**Status:** Solana Integration Complete - Trojan-Style UI Implemented
+**Status:** Core Features Fully Functional - Copy Trading, Buy/Sell, Multi-Leader Support Active
 
 ## Architecture
 
@@ -31,28 +31,32 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - **trade_logs** - Complete trade history with transaction signatures
 
 ### Key Features
-- ✅ Solana wallet generation and import
-- ✅ Encrypted private key storage using Fernet
-- ✅ PostgreSQL database for persistent storage
-- ✅ **Multi-leader copy trading system** - Follow multiple wallets (Nestor, Achilles, Odysseus, etc.)
-- ✅ **Transaction monitoring** - Auto-detects and mirrors leader trades via RPC polling
-- ✅ **Per-leader allocation** - Set different copy percentages for each leader
-- ✅ USD-based proportional allocation
-- ✅ Jupiter DEX integration for swaps
-- ✅ Real-time trade notifications
-- ✅ Risk management with allocation limits
-- ✅ Dry-run mode for testing
-- ✅ **Trojan-style inline keyboard UI** - Professional green button interface
-- ✅ **Interactive conversation handlers** - Step-by-step guided flows for all trading operations
-- ✅ Buy/Sell tokens with multi-step prompts
-- ✅ Limit orders with interactive configuration
-- ✅ DCA (Dollar Cost Averaging) with schedule setup
-- ✅ Sniper bot for new token launches
-- ✅ Watchlist with live price tracking
-- ✅ Rewards and referral tracking
-- ✅ Withdraw to external wallets
-- ✅ Settings and preferences management
-- ✅ Balance checking and wallet management
+
+**✅ Fully Functional:**
+- Solana wallet generation and import
+- Encrypted private key storage using Fernet
+- PostgreSQL database for persistent storage
+- **Multi-leader copy trading system** - Follow multiple wallets with full configuration
+- **Transaction monitoring** - Auto-detects and mirrors leader trades via RPC polling
+- **Per-leader allocation** - Set different copy percentages for each leader
+- **Trojan-style copy trade UI** - Tag, Buy %, Buy/Sell Gas, Slippage, Copy Sells, Auto Sell toggles
+- USD-based proportional allocation
+- Jupiter DEX integration for swaps
+- **Buy/Sell tokens** - Interactive flows with actual trade execution
+- Real-time trade notifications
+- Risk management with allocation limits
+- Dry-run mode for testing
+- Balance checking and wallet management
+- Settings and preferences management
+
+**🚧 Coming Soon (Placeholders):**
+- Withdraw to external wallets (UI ready, execution pending)
+- Limit orders (UI ready, Jupiter integration pending)
+- DCA (Dollar Cost Averaging) - UI ready, scheduler pending
+- Sniper bot for new token launches (UI ready, mempool monitoring pending)
+- Watchlist with live price tracking (UI ready, price feeds pending)
+- Rewards and referral tracking (UI ready, tracking logic pending)
+- Full portfolio positions and P/L tracking (SOL balance works, token tracking pending)
 
 ## User Commands
 
