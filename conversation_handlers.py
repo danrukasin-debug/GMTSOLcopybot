@@ -1106,7 +1106,13 @@ class ConversationHandlers:
         config = context.user_data.get('copytrade_config', {})
         
         target_wallet = config.get('target_wallet')
+        tag = config.get('tag', '')
         buy_pct = config.get('buy_percentage', 10)
+        copy_sells = config.get('copy_sells', True)
+        buy_gas = config.get('buy_gas', 0.0015)
+        sell_gas = config.get('sell_gas', 0.0015)
+        slippage = config.get('slippage', 15.0)
+        auto_sell = config.get('auto_sell', False)
         
         # Check if leader exists, if not create it
         leader = self.db.get_leader_by_address(target_wallet)
@@ -1122,17 +1128,29 @@ class ConversationHandlers:
             self.db.session.commit()
             leader = self.db.get_leader_by_address(target_wallet)
         
-        # Add follower relationship
+        # Add follower relationship with full configuration
         self.db.add_follower(
             telegram_id=user_id,
             leader_id=leader.id,
-            copy_percentage=buy_pct
+            copy_percentage=buy_pct,
+            tag=tag,
+            copy_sells=copy_sells,
+            buy_gas=buy_gas,
+            sell_gas=sell_gas,
+            slippage=slippage,
+            auto_sell=auto_sell
         )
         
         await query.message.edit_text(
             f"✅ <b>Copy Trade Added!</b>\n\n"
-            f"Target: <code>{target_wallet[:8]}...{target_wallet[-8:]}</code>\n"
-            f"Copy: {buy_pct}%\n\n"
+            f"<b>Tag:</b> {tag or 'Not set'}\n"
+            f"<b>Target:</b> <code>{target_wallet[:8]}...{target_wallet[-8:]}</code>\n"
+            f"<b>Buy %:</b> {buy_pct}%\n"
+            f"<b>Copy Sells:</b> {'✅' if copy_sells else '❌'}\n"
+            f"<b>Buy Gas:</b> {buy_gas} SOL\n"
+            f"<b>Sell Gas:</b> {sell_gas} SOL\n"
+            f"<b>Slippage:</b> {slippage}%\n"
+            f"<b>Auto Sell:</b> {'✅' if auto_sell else '❌'}\n\n"
             f"You will now copy this wallet's trades!",
             parse_mode='HTML'
         )
@@ -1171,10 +1189,14 @@ class ConversationHandlers:
             for follower in followers:
                 leader = self.db.get_leader_by_id(follower.leader_id)
                 if leader:
-                    status_emoji = "🟢" if not follower.is_paused else "🟠"
-                    trades_list += f"\n{status_emoji} <b>{leader.name}</b>\n"
+                    status_emoji = "🟢" if follower.is_active else "🟠"
+                    tag_display = follower.tag if follower.tag else leader.name
+                    trades_list += f"\n{status_emoji} <b>{tag_display}</b>\n"
                     trades_list += f"Wallet: <code>{leader.wallet_address[:8]}...{leader.wallet_address[-8:]}</code>\n"
-                    trades_list += f"Copy: {follower.copy_percentage}%\n"
+                    trades_list += f"Copy: {follower.copy_percent}%"
+                    if follower.copy_sells:
+                        trades_list += f" | Sells: ✅"
+                    trades_list += f"\nGas: {follower.buy_gas}/{follower.sell_gas} SOL | Slippage: {follower.slippage}%\n"
             
             message_text = (
                 "<b>Copy Trade</b>\n\n"

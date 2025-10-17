@@ -60,6 +60,12 @@ class FollowerLeader(Base):
     leader_id = Column(Integer, nullable=False)
     copy_percent = Column(Float, default=100.0)
     is_active = Column(Boolean, default=True)
+    tag = Column(String, default="")
+    copy_sells = Column(Boolean, default=True)
+    buy_gas = Column(Float, default=0.0015)
+    sell_gas = Column(Float, default=0.0015)
+    slippage = Column(Float, default=15.0)
+    auto_sell = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class StrategyConfig(Base):
@@ -311,6 +317,9 @@ class Database:
     def get_leader_by_address(self, wallet_address: str):
         return self.session.query(LeaderWallet).filter_by(wallet_address=wallet_address).first()
     
+    def get_leader_by_id(self, leader_id: int):
+        return self.session.query(LeaderWallet).filter_by(id=leader_id).first()
+    
     def follow_leader(self, telegram_id: str, leader_id: int, copy_percent: float = 100.0):
         existing = self.session.query(FollowerLeader).filter_by(
             telegram_id=str(telegram_id),
@@ -325,6 +334,41 @@ class Database:
                 telegram_id=str(telegram_id),
                 leader_id=leader_id,
                 copy_percent=copy_percent
+            )
+            self.session.add(follow)
+        
+        self.session.commit()
+        return True
+    
+    def add_follower(self, telegram_id: str, leader_id: int, copy_percentage: float = 10.0,
+                     tag: str = "", copy_sells: bool = True, buy_gas: float = 0.0015,
+                     sell_gas: float = 0.0015, slippage: float = 15.0, auto_sell: bool = False):
+        """Add or update follower with full configuration"""
+        existing = self.session.query(FollowerLeader).filter_by(
+            telegram_id=str(telegram_id),
+            leader_id=leader_id
+        ).first()
+        
+        if existing:
+            existing.is_active = True
+            existing.copy_percent = copy_percentage
+            existing.tag = tag
+            existing.copy_sells = copy_sells
+            existing.buy_gas = buy_gas
+            existing.sell_gas = sell_gas
+            existing.slippage = slippage
+            existing.auto_sell = auto_sell
+        else:
+            follow = FollowerLeader(
+                telegram_id=str(telegram_id),
+                leader_id=leader_id,
+                copy_percent=copy_percentage,
+                tag=tag,
+                copy_sells=copy_sells,
+                buy_gas=buy_gas,
+                sell_gas=sell_gas,
+                slippage=slippage,
+                auto_sell=auto_sell
             )
             self.session.add(follow)
         
