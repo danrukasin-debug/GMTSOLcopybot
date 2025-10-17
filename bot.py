@@ -112,6 +112,11 @@ Admin Commands:
         api_secret = context.args[1]
         
         try:
+            await update.message.delete()
+        except:
+            pass
+        
+        try:
             alloc_percent = float(context.args[2])
             
             if alloc_percent <= 0 or alloc_percent > 100:
@@ -147,11 +152,6 @@ Admin Commands:
             f"You will now automatically copy all trades from the leader.\n\n"
             f"Use /pause to temporarily stop copying."
         )
-        
-        try:
-            await update.message.delete()
-        except:
-            pass
     
     async def status(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id

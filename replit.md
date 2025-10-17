@@ -34,21 +34,18 @@ GMT.Ai is a Telegram-based copy trading bot that allows a leader (master trader)
 - ✅ Trade history logging
 
 ## User Commands
-- `/start` - Welcome message and bot overview
-- `/help` - Detailed help guide
-- `/agree` - Accept risk disclaimer
-- `/connect_exchange` - Connect Binance API keys
-- `/set_allocation <percentage>` - Set trade allocation percentage
-- `/subscribe` - Start copying trades
-- `/status` - View current settings
-- `/pause` - Pause trade copying
-- `/resume` - Resume trade copying
-- `/history` - View recent trades
+- `/start` - Welcome message
+- `/agree` - Confirm risk and enable trading (instant, no confirmation needed)
+- `/subscribe <apiKey> <apiSecret> <allocPercent>` - Connect exchange and set allocation in one command
+- `/status` - View current allocation and pause status
+- `/pause` - Temporarily stop copying
+- `/resume` - Resume copying
+- `/set_alloc <percent>` - Change allocation percentage
+- `/unsubscribe` - Remove API keys and stop copying
 
 ## Admin Commands
-- `/admin_trade <pair> <side> <amount> [price]` - Execute leader trade
-- `/admin_stats` - View bot statistics
-- `/admin_broadcast <message>` - Send message to all followers
+- `/admin_trade <pair> <side> <usd_value>` - Execute USD-based trade that auto-copies to followers
+- `/admin_stats` - Show active users and recent trade logs
 
 ## Environment Variables
 

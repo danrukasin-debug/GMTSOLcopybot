@@ -6,42 +6,49 @@ A professional Telegram bot for automated copy trading on cryptocurrency exchang
 
 - **Automated Copy Trading** - Trades are automatically mirrored from leader to all active followers
 - **Secure API Key Storage** - All exchange credentials encrypted with Fernet (AES-128)
+- **USD-Based Trading** - Leader specifies trade value in USD for easy management
 - **Proportional Allocation** - Each follower sets their own risk percentage (0-100%)
 - **PostgreSQL Database** - Persistent storage for users, credentials, and complete trade history
 - **Binance Integration** - Full support via CCXT library with dry-run testing mode
 - **Real-time Notifications** - Instant Telegram alerts when trades are copied
+- **One-Command Subscribe** - Simple setup with API keys and allocation in single command
 - **Risk Management** - User agreement, pause/resume controls, allocation limits
-- **Admin Controls** - Leader can broadcast messages, view stats, and execute trades
 
 ## 📋 Bot Commands
 
 ### User Commands
 | Command | Description |
 |---------|-------------|
-| `/start` | Welcome message and bot overview |
-| `/help` | Detailed help guide |
-| `/agree` | Accept risk disclaimer (required) |
-| `/connect_exchange` | Connect Binance API keys |
-| `/set_allocation <percentage>` | Set trade allocation (e.g., `/set_allocation 10`) |
-| `/subscribe` | Start copying trades |
-| `/status` | View current settings |
-| `/pause` | Pause trade copying |
-| `/resume` | Resume trade copying |
-| `/history` | View recent trades |
+| `/start` | Welcome message |
+| `/agree` | Confirm risk and enable trading |
+| `/subscribe <apiKey> <apiSecret> <allocPercent>` | Connect and set allocation |
+| `/status` | View current allocation and pause status |
+| `/pause` | Temporarily stop copying |
+| `/resume` | Resume copying |
+| `/set_alloc <percent>` | Change allocation |
+| `/unsubscribe` | Remove API keys and stop copying |
 
 ### Admin Commands (Leader Only)
 | Command | Description |
 |---------|-------------|
-| `/admin_trade <pair> <side> <amount> [price]` | Execute trade and copy to followers |
-| `/admin_stats` | View bot statistics |
-| `/admin_broadcast <message>` | Send message to all followers |
+| `/admin_trade <pair> <side> <usd_value>` | Execute trade (USD-based) |
+| `/admin_stats` | Show active users and logs |
 
-### Admin Trade Examples
+### Command Examples
+
+**Subscribe (All-in-One):**
 ```
-/admin_trade BTC/USDT buy 0.001
-/admin_trade ETH/USDT sell 0.5 2000
-/admin_trade SOL/USDT buy 10
+/subscribe abc123xyz xyz789abc 10
 ```
+This connects your Binance API, sets 10% allocation, and starts copying in one command!
+
+**Admin Trades (USD-Based):**
+```
+/admin_trade BTC/USDT buy 1000
+/admin_trade ETH/USDT sell 500
+/admin_trade SOL/USDT buy 250
+```
+The bot automatically calculates the amount based on current market price.
 
 ## 🔧 Setup Instructions
 
@@ -72,19 +79,25 @@ Click the Run button in Replit. The bot will start automatically and connect to 
 ## 📱 User Onboarding Flow
 
 1. **Start the bot** - User sends `/start` to the bot on Telegram
-2. **Accept terms** - User sends `/agree` and types "I AGREE"
-3. **Connect exchange** - User sends `/connect_exchange` and provides API keys
-4. **Set allocation** - User sends `/set_allocation 10` (for 10%)
-5. **Subscribe** - User sends `/subscribe` to start copying
-6. **Receive trades** - User automatically copies all leader trades
+2. **Accept terms** - User sends `/agree` (instant confirmation)
+3. **Subscribe** - User sends `/subscribe <apiKey> <apiSecret> <allocPercent>` (all-in-one!)
+4. **Receive trades** - User automatically copies all leader trades
+
+**Example:**
+```
+/start
+/agree
+/subscribe myApiKey myApiSecret 10
+```
+Done! User is now copying trades at 10% allocation.
 
 ## 🔐 Security Features
 
 - ✅ API keys encrypted with Fernet (AES-128 encryption)
 - ✅ Keys stored encrypted in PostgreSQL database
+- ✅ Subscribe message automatically deleted to hide API keys
 - ✅ No API keys logged or exposed in errors
 - ✅ User must explicitly agree to terms before trading
-- ✅ API keys deleted from chat after validation
 - ✅ Exchange credentials tested before saving
 - ✅ Secure environment variable management
 
@@ -113,33 +126,40 @@ main.py                 # Application entry point
 └── copy_trading.py     # Core copy trading engine
 ```
 
-## 🔄 How Copy Trading Works
+## 🔄 How USD-Based Copy Trading Works
 
-1. **Leader executes trade** via `/admin_trade BTC/USDT buy 0.001`
-2. **Bot fetches active followers** from database (subscribed, not paused, agreed to terms)
-3. **For each follower:**
-   - Retrieves encrypted API keys
-   - Decrypts keys and creates exchange connection
-   - Calculates proportional amount based on allocation percentage
-   - Executes the trade on follower's account
+1. **Leader executes trade** via `/admin_trade BTC/USDT buy 1000` (1000 USD)
+2. **Bot fetches current market price** for BTC/USDT
+3. **Bot fetches active followers** from database (subscribed, not paused, agreed to terms)
+4. **For each follower:**
+   - Retrieves encrypted API keys and decrypts them
+   - Creates exchange connection
+   - Calculates follower's USD value: `$1000 × (allocation% / 100)`
+   - Converts USD to crypto amount: `follower_usd / current_price`
+   - Executes market order on follower's account
    - Logs trade result to database
-   - Sends notification to follower
-4. **Leader receives summary** of successful and failed copies
+   - Sends notification to follower with USD value and amount
+5. **Leader receives summary** of successful and failed copies
 
 ## 📊 Example Scenario
 
-**Leader Settings:**
-- Executes: BUY 1.0 BTC/USDT
+**Leader executes:**
+```
+/admin_trade BTC/USDT buy 1000
+```
+(Buy $1000 worth of BTC at current market price)
 
 **Follower A:**
-- Balance: 10,000 USDT
 - Allocation: 10%
-- Trade: BUY ~0.1 BTC (using 1,000 USDT)
+- USD value: $100 (10% of $1000)
+- Current BTC price: $40,000
+- Amount bought: 0.0025 BTC
 
 **Follower B:**
-- Balance: 5,000 USDT
 - Allocation: 20%
-- Trade: BUY ~0.1 BTC (using 1,000 USDT)
+- USD value: $200 (20% of $1000)
+- Current BTC price: $40,000
+- Amount bought: 0.005 BTC
 
 ## ⚠️ Risk Disclaimer
 
@@ -166,7 +186,6 @@ python encryption.py
 ```python
 from database import Database
 db = Database()
-print(db.session.query(db.session.query(Database).count()).scalar())
 ```
 
 ### View Logs
@@ -180,7 +199,6 @@ Check the Replit console output for bot status and error messages.
 - Leverage/futures trading support
 - Performance tracking and ROI calculations
 - Stop-loss and take-profit automation
-- Portfolio rebalancing features
 
 ## 📞 Support
 
