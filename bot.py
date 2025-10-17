@@ -1,7 +1,7 @@
 import os
 import logging
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+from telegram.ext import Application, CommandHandler, ContextTypes
 from database import Database
 from encryption import EncryptionManager
 from exchange import ExchangeManager
@@ -41,55 +41,25 @@ class TradingBot:
 Hello {user.first_name}! I'm your automated copy trading assistant.
 
 📋 Available Commands:
-/start - Show this welcome message
-/subscribe - Subscribe to copy trades
-/set_allocation <percentage> - Set your allocation (e.g., /set_allocation 10)
-/connect_exchange - Connect your Binance API keys
-/status - Check your current status
-/pause - Pause trade copying
-/resume - Resume trade copying
-/history - View your recent trades
+/start - Welcome message
+/agree - Confirm risk and enable trading
+/subscribe <apiKey> <apiSecret> <allocPercent> - Connect and set allocation
+/status - View current allocation and pause status
+/pause - Temporarily stop copying
+/resume - Resume copying
+/set_alloc <percent> - Change allocation
+/unsubscribe - Remove API keys and stop copying
 
-⚠️ Important:
-Before you can start copying trades, you must:
-1. Read and accept the disclaimer with /agree
-2. Connect your exchange API keys with /connect_exchange
-3. Set your allocation percentage with /set_allocation
-4. Subscribe with /subscribe
+⚠️ Quick Start:
+1. /agree - Accept risk disclaimer
+2. /subscribe <yourApiKey> <yourApiSecret> <percentage>
+3. Start receiving copied trades!
 
-Type /help for more information.
+Admin Commands:
+/admin_trade <pair> <side> <usd_value> - Execute trade
+/admin_stats - Show active users and logs
 """
         await update.message.reply_text(welcome_message)
-    
-    async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        help_text = """
-📚 GMT.Ai Help Guide
-
-🔹 Getting Started:
-1. Use /agree to accept terms
-2. Use /connect_exchange to add your API keys
-3. Use /set_allocation to set trade size
-4. Use /subscribe to start copying
-
-🔹 Managing Your Account:
-• /status - View current settings
-• /pause - Temporarily stop copying
-• /resume - Resume copying trades
-• /history - See your trade history
-
-🔹 How It Works:
-When the leader executes a trade, it will be automatically copied to your account based on your allocation percentage.
-
-For example, with 10% allocation:
-- If you have 1000 USDT
-- You'll use 100 USDT per trade (10%)
-
-⚠️ Risk Warning:
-Trading carries risk. Only invest what you can afford to lose. This bot copies trades automatically - make sure you understand the risks.
-
-Need help? Contact support.
-"""
-        await update.message.reply_text(help_text)
     
     async def agree(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -99,149 +69,23 @@ Need help? Contact support.
             await update.message.reply_text("Please use /start first.")
             return
         
-        disclaimer = """
-⚠️ RISK DISCLAIMER ⚠️
-
-By using GMT.Ai copy trading bot, you acknowledge:
-
-1. Trading cryptocurrencies involves substantial risk of loss
-2. Past performance does not guarantee future results
-3. You are solely responsible for your trading decisions
-4. The bot operators are not liable for any losses
-5. You should only trade with funds you can afford to lose
-6. API keys are encrypted but you assume security risks
-7. Market conditions can change rapidly
-
-Type "I AGREE" to accept these terms.
-"""
-        
         if user.has_agreed:
-            await update.message.reply_text("You have already agreed to the terms.")
+            await update.message.reply_text("✅ You have already agreed to the terms.")
             return
         
-        await update.message.reply_text(disclaimer)
-    
-    async def handle_agreement(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        user_id = update.effective_user.id
-        text = update.message.text.strip().upper()
+        self.db.update_user(user_id, has_agreed=True)
         
-        if text == "I AGREE":
-            user = self.db.get_user(user_id)
-            if user and not user.has_agreed:
-                self.db.update_user(user_id, has_agreed=True)
-                await update.message.reply_text(
-                    "✅ Terms accepted! You can now connect your exchange and subscribe.\n\n"
-                    "Next steps:\n"
-                    "1. /connect_exchange - Add your API keys\n"
-                    "2. /set_allocation <percentage> - Set your allocation\n"
-                    "3. /subscribe - Start copying trades"
-                )
-    
-    async def connect_exchange(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        user_id = update.effective_user.id
-        user = self.db.get_user(user_id)
-        
-        if not user or not user.has_agreed:
-            await update.message.reply_text("Please use /agree first to accept the terms.")
-            return
-        
-        message = """
-🔑 Connect Your Binance Exchange
-
-To connect your exchange, send your API credentials in this format:
-API_KEY:API_SECRET
-
-Example:
-abcd1234efgh5678:xyz9876mnop5432
-
-⚠️ Important Security Notes:
-• Create API keys with SPOT TRADING permission only
-• DO NOT enable withdrawal permissions
-• Your keys are encrypted and stored securely
-• Never share your keys with anyone else
-
-Send your credentials now:
-"""
-        await update.message.reply_text(message)
-        context.user_data['awaiting_api_keys'] = True
-    
-    async def handle_api_keys(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        if not context.user_data.get('awaiting_api_keys'):
-            return
-        
-        user_id = update.effective_user.id
-        text = update.message.text.strip()
-        
-        if ':' not in text:
-            await update.message.reply_text("Invalid format. Use: API_KEY:API_SECRET")
-            return
-        
-        parts = text.split(':', 1)
-        if len(parts) != 2:
-            await update.message.reply_text("Invalid format. Use: API_KEY:API_SECRET")
-            return
-        
-        api_key, api_secret = parts[0].strip(), parts[1].strip()
-        
-        await update.message.reply_text("🔄 Testing your API credentials...")
-        
-        success, result = self.exchange_manager.test_credentials(api_key, api_secret)
-        
-        if success:
-            encrypted_key = self.encryption_manager.encrypt(api_key)
-            encrypted_secret = self.encryption_manager.encrypt(api_secret)
-            
-            self.db.save_credentials(user_id, 'binance', encrypted_key, encrypted_secret)
-            
-            await update.message.reply_text(
-                "✅ Exchange connected successfully!\n\n"
-                "Your API keys have been encrypted and saved.\n\n"
-                "Next step: /set_allocation <percentage>"
-            )
-            
-            await update.message.delete()
-            
-        else:
-            await update.message.reply_text(
-                f"❌ Failed to connect exchange:\n{result}\n\n"
-                "Please check your API keys and try again."
-            )
-        
-        context.user_data['awaiting_api_keys'] = False
-    
-    async def set_allocation(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        user_id = update.effective_user.id
-        user = self.db.get_user(user_id)
-        
-        if not user or not user.has_agreed:
-            await update.message.reply_text("Please use /agree first.")
-            return
-        
-        if not context.args or len(context.args) != 1:
-            await update.message.reply_text(
-                "Usage: /set_allocation <percentage>\n\n"
-                "Example: /set_allocation 10\n"
-                "This means 10% of your balance will be used per trade."
-            )
-            return
-        
-        try:
-            percentage = float(context.args[0])
-            
-            if percentage <= 0 or percentage > 100:
-                await update.message.reply_text("Allocation must be between 0 and 100%")
-                return
-            
-            self.db.update_user(user_id, allocation_percentage=percentage)
-            
-            await update.message.reply_text(
-                f"✅ Allocation set to {percentage}%\n\n"
-                f"This means {percentage}% of your balance will be used for each trade.\n\n"
-                "Use /subscribe to start copying trades."
-            )
-        
-        except ValueError:
-            await update.message.reply_text("Invalid percentage. Please enter a number.")
+        await update.message.reply_text(
+            "✅ Risk acknowledged and trading enabled!\n\n"
+            "⚠️ By using this bot you accept:\n"
+            "• Trading involves substantial risk of loss\n"
+            "• You are solely responsible for your decisions\n"
+            "• The bot operators are not liable for losses\n\n"
+            "Next step:\n"
+            "/subscribe <apiKey> <apiSecret> <allocPercent>\n\n"
+            "Example:\n"
+            "/subscribe abc123xyz xyz789abc 10"
+        )
     
     async def subscribe(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -255,30 +99,59 @@ Send your credentials now:
             await update.message.reply_text("Please use /agree first to accept the terms.")
             return
         
-        creds = self.db.get_credentials(user_id)
-        if not creds:
-            await update.message.reply_text("Please connect your exchange with /connect_exchange first.")
+        if len(context.args) != 3:
+            await update.message.reply_text(
+                "Usage: /subscribe <apiKey> <apiSecret> <allocPercent>\n\n"
+                "Example:\n"
+                "/subscribe abc123xyz xyz789abc 10\n\n"
+                "This will set 10% allocation and connect your exchange."
+            )
             return
         
-        if user.allocation_percentage <= 0:
-            await update.message.reply_text("Please set your allocation with /set_allocation first.")
+        api_key = context.args[0]
+        api_secret = context.args[1]
+        
+        try:
+            alloc_percent = float(context.args[2])
+            
+            if alloc_percent <= 0 or alloc_percent > 100:
+                await update.message.reply_text("Allocation must be between 0 and 100%")
+                return
+        except ValueError:
+            await update.message.reply_text("Invalid allocation percentage. Please enter a number.")
             return
         
-        if user.is_subscribed:
-            await update.message.reply_text("You are already subscribed!")
+        await update.message.reply_text("🔄 Testing your API credentials...")
+        
+        success, result = self.exchange_manager.test_credentials(api_key, api_secret)
+        
+        if not success:
+            await update.message.reply_text(
+                f"❌ Failed to connect exchange:\n{result}\n\n"
+                "Please check your API keys and try again."
+            )
             return
         
-        self.db.update_user(user_id, is_subscribed=True, is_paused=False)
+        encrypted_key = self.encryption_manager.encrypt(api_key)
+        encrypted_secret = self.encryption_manager.encrypt(api_secret)
+        
+        self.db.save_credentials(user_id, 'binance', encrypted_key, encrypted_secret)
+        self.db.update_user(user_id, allocation_percentage=alloc_percent, is_subscribed=True, is_paused=False)
         
         await update.message.reply_text(
             f"✅ Successfully subscribed!\n\n"
             f"📊 Your Settings:\n"
-            f"• Allocation: {user.allocation_percentage}%\n"
             f"• Exchange: Binance\n"
+            f"• Allocation: {alloc_percent}%\n"
             f"• Status: Active\n\n"
             f"You will now automatically copy all trades from the leader.\n\n"
             f"Use /pause to temporarily stop copying."
         )
+        
+        try:
+            await update.message.delete()
+        except:
+            pass
     
     async def status(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -334,22 +207,61 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
         self.db.update_user(user_id, is_paused=False)
         await update.message.reply_text("▶️ Trade copying resumed!")
     
-    async def history(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def set_alloc(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
-        trades = self.db.get_trade_logs(telegram_id=user_id, limit=10)
+        user = self.db.get_user(user_id)
         
-        if not trades:
-            await update.message.reply_text("No trade history found.")
+        if not user:
+            await update.message.reply_text("Please use /start first.")
             return
         
-        history_text = "📜 Recent Trades:\n\n"
+        if not context.args or len(context.args) != 1:
+            await update.message.reply_text(
+                "Usage: /set_alloc <percentage>\n\n"
+                "Example: /set_alloc 15\n"
+                "This means 15% of your balance will be used per trade."
+            )
+            return
         
-        for trade in trades:
-            status_emoji = "✅" if trade.status == "success" else "❌"
-            history_text += f"{status_emoji} {trade.side.upper()} {trade.amount:.6f} {trade.pair}\n"
-            history_text += f"   Price: {trade.price or 'Market'} | {trade.timestamp.strftime('%Y-%m-%d %H:%M')}\n\n"
+        try:
+            percentage = float(context.args[0])
+            
+            if percentage <= 0 or percentage > 100:
+                await update.message.reply_text("Allocation must be between 0 and 100%")
+                return
+            
+            self.db.update_user(user_id, allocation_percentage=percentage)
+            
+            await update.message.reply_text(
+                f"✅ Allocation updated to {percentage}%\n\n"
+                f"This means {percentage}% of your balance will be used for each trade."
+            )
         
-        await update.message.reply_text(history_text)
+        except ValueError:
+            await update.message.reply_text("Invalid percentage. Please enter a number.")
+    
+    async def unsubscribe(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user_id = update.effective_user.id
+        user = self.db.get_user(user_id)
+        
+        if not user:
+            await update.message.reply_text("Please use /start first.")
+            return
+        
+        creds = self.db.get_credentials(user_id)
+        if creds:
+            self.db.session.delete(creds)
+            self.db.session.commit()
+        
+        self.db.update_user(user_id, is_subscribed=False, is_paused=True, allocation_percentage=0.0)
+        
+        await update.message.reply_text(
+            "✅ Successfully unsubscribed!\n\n"
+            "• API keys removed from database\n"
+            "• Trade copying stopped\n"
+            "• Allocation reset to 0%\n\n"
+            "You can subscribe again anytime with /subscribe"
+        )
     
     async def admin_trade(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -358,31 +270,33 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
             await update.message.reply_text("⛔ Admin only command.")
             return
         
-        if len(context.args) < 3:
+        if len(context.args) != 3:
             await update.message.reply_text(
-                "Usage: /admin_trade <pair> <side> <amount> [price]\n\n"
+                "Usage: /admin_trade <pair> <side> <usd_value>\n\n"
                 "Examples:\n"
-                "/admin_trade BTC/USDT buy 0.001\n"
-                "/admin_trade ETH/USDT sell 0.5 2000"
+                "/admin_trade BTC/USDT buy 1000\n"
+                "/admin_trade ETH/USDT sell 500\n\n"
+                "The bot will calculate the amount based on current price."
             )
             return
         
         try:
             pair = context.args[0].upper()
             side = context.args[1].lower()
-            amount = float(context.args[2])
-            price = float(context.args[3]) if len(context.args) > 3 else None
-            
-            order_type = 'limit' if price else 'market'
+            usd_value = float(context.args[2])
             
             if side not in ['buy', 'sell']:
                 await update.message.reply_text("Side must be 'buy' or 'sell'")
                 return
             
-            await update.message.reply_text(f"🔄 Executing trade: {side.upper()} {amount} {pair}...")
+            if usd_value <= 0:
+                await update.message.reply_text("USD value must be greater than 0")
+                return
             
-            results = self.copy_trading_engine.execute_leader_trade(
-                user_id, pair, side, order_type, amount, price
+            await update.message.reply_text(f"🔄 Executing trade: {side.upper()} ${usd_value} worth of {pair}...")
+            
+            results = self.copy_trading_engine.execute_leader_trade_usd(
+                user_id, pair, side, usd_value
             )
             
             success_count = sum(1 for f in results['followers'] if f.get('success'))
@@ -390,6 +304,9 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
             
             response = f"✅ Trade executed!\n\n"
             response += f"📊 Results:\n"
+            response += f"• Pair: {pair}\n"
+            response += f"• Side: {side.upper()}\n"
+            response += f"• USD Value: ${usd_value}\n"
             response += f"• Followers: {len(results['followers'])}\n"
             response += f"• Successful: {success_count}\n"
             response += f"• Failed: {fail_count}\n\n"
@@ -407,7 +324,7 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
                     try:
                         notification = f"🔔 Trade Copied!\n\n"
                         notification += f"📈 {side.upper()} {follower['amount']:.6f} {pair}\n"
-                        notification += f"💰 Price: {price or 'Market'}\n"
+                        notification += f"💰 USD Value: ${follower.get('usd_value', 0):.2f}\n"
                         notification += f"📊 Allocation: {follower['allocation']}%\n"
                         notification += f"🆔 Order ID: {follower['order_id']}"
                         
@@ -431,9 +348,10 @@ Current Status: {'🟢 ACTIVE' if (user.is_subscribed and not user.is_paused) el
             await update.message.reply_text("⛔ Admin only command.")
             return
         
-        from database import User
+        from database import User, TradeLog
         followers = self.db.get_all_active_followers()
         all_users = self.db.session.query(User).count()
+        recent_trades = self.db.session.query(TradeLog).order_by(TradeLog.timestamp.desc()).limit(5).all()
         
         stats = f"""
 📊 Bot Statistics
@@ -448,39 +366,14 @@ Active Followers:
             stats += f"• @{follower.username or follower.telegram_id} - {follower.allocation_percentage}%\n"
         
         if len(followers) > 10:
-            stats += f"\n... and {len(followers) - 10} more"
+            stats += f"\n... and {len(followers) - 10} more\n"
+        
+        stats += f"\n📜 Recent Trades:\n"
+        for trade in recent_trades:
+            status_emoji = "✅" if trade.status == "success" else "❌"
+            stats += f"{status_emoji} {trade.side.upper()} {trade.pair} - @{trade.follower_telegram_id}\n"
         
         await update.message.reply_text(stats)
-    
-    async def admin_broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        user_id = update.effective_user.id
-        
-        if not self.is_admin(user_id):
-            await update.message.reply_text("⛔ Admin only command.")
-            return
-        
-        if not context.args:
-            await update.message.reply_text("Usage: /admin_broadcast <message>")
-            return
-        
-        message = ' '.join(context.args)
-        followers = self.db.get_all_active_followers()
-        
-        sent = 0
-        failed = 0
-        
-        for follower in followers:
-            try:
-                await context.bot.send_message(
-                    chat_id=follower.telegram_id,
-                    text=f"📢 Broadcast Message:\n\n{message}"
-                )
-                sent += 1
-            except Exception as e:
-                logger.error(f"Failed to send broadcast to {follower.telegram_id}: {e}")
-                failed += 1
-        
-        await update.message.reply_text(f"✅ Broadcast sent!\n\nSent: {sent}\nFailed: {failed}")
     
     async def error_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         logger.error(f"Update {update} caused error {context.error}")
@@ -497,22 +390,16 @@ def main():
     application = Application.builder().token(token).build()
     
     application.add_handler(CommandHandler("start", bot.start))
-    application.add_handler(CommandHandler("help", bot.help_command))
     application.add_handler(CommandHandler("agree", bot.agree))
-    application.add_handler(CommandHandler("connect_exchange", bot.connect_exchange))
-    application.add_handler(CommandHandler("set_allocation", bot.set_allocation))
     application.add_handler(CommandHandler("subscribe", bot.subscribe))
     application.add_handler(CommandHandler("status", bot.status))
     application.add_handler(CommandHandler("pause", bot.pause))
     application.add_handler(CommandHandler("resume", bot.resume))
-    application.add_handler(CommandHandler("history", bot.history))
+    application.add_handler(CommandHandler("set_alloc", bot.set_alloc))
+    application.add_handler(CommandHandler("unsubscribe", bot.unsubscribe))
     
     application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
     application.add_handler(CommandHandler("admin_stats", bot.admin_stats))
-    application.add_handler(CommandHandler("admin_broadcast", bot.admin_broadcast))
-    
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.handle_agreement))
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.handle_api_keys))
     
     application.add_error_handler(bot.error_handler)
     
