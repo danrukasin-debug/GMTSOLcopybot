@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-GMT.Ai - Telegram Copy Trading Bot
+GMT.Ai - Solana Telegram Copy Trading Bot
 Main entry point for the bot
 """
 import os
 import sys
+import asyncio
 import logging
 from dotenv import load_dotenv
 
@@ -34,17 +35,17 @@ def check_environment():
                 logger.info(f"  {var}: Set this in Replit Secrets")
         return False
     
-    optional_vars = ['ADMIN_TELEGRAM_ID', 'DRY_RUN']
+    optional_vars = ['ADMIN_TELEGRAM_ID', 'DRY_RUN', 'NETWORK']
     for var in optional_vars:
         if not os.environ.get(var):
-            logger.warning(f"Optional variable {var} not set")
+            logger.warning(f"Optional variable {var} not set (default will be used)")
     
     return True
 
 def main():
-    logger.info("=" * 50)
-    logger.info("GMT.Ai Copy Trading Bot")
-    logger.info("=" * 50)
+    logger.info("=" * 60)
+    logger.info("GMT.Ai - Solana Copy Trading Bot")
+    logger.info("=" * 60)
     
     if not check_environment():
         logger.error("Environment check failed. Please set required variables.")
@@ -52,12 +53,17 @@ def main():
     
     logger.info("Environment check passed ✅")
     
+    network = os.environ.get('NETWORK', 'devnet').upper()
+    logger.info(f"Network: {network}")
+    
     dry_run = os.environ.get('DRY_RUN', 'false').lower() == 'true'
     if dry_run:
         logger.warning("🧪 DRY RUN MODE ENABLED - No real trades will be executed")
     
-    from bot import main as bot_main
-    bot_main()
+    logger.info("Starting Solana bot...")
+    
+    from bot import run_bot
+    asyncio.run(run_bot())
 
 if __name__ == '__main__':
     main()
