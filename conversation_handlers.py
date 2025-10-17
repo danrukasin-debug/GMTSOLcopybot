@@ -1159,7 +1159,7 @@ class ConversationHandlers:
             message = update.message
         
         # Get leaders user is following
-        followers = self.db.get_user_followers(user_id)
+        followers = self.db.get_user_following(user_id)
         
         # Build copy trade list or show empty message
         if followers and len(followers) > 0:
