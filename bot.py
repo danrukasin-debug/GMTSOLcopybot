@@ -494,6 +494,142 @@ Network: {network_name} 🌐
             "This will automatically buy new tokens as they launch."
         )
     
+    async def leaders(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show all available leader wallets"""
+        leaders = self.db.get_all_leaders(active_only=True)
+        
+        if not leaders:
+            await update.message.reply_text("No leader wallets available yet.")
+            return
+        
+        text = "👥 <b>Available Leader Wallets</b>\n\n"
+        
+        for leader in leaders:
+            text += f"🎯 <b>{leader.name}</b>\n"
+            text += f"Address: <code>{leader.wallet_address[:8]}...{leader.wallet_address[-8:]}</code>\n"
+            if leader.description:
+                text += f"Info: {leader.description}\n"
+            text += f"Followers: {leader.total_followers}\n\n"
+        
+        text += "\nFollow a leader: /follow <name>\nExample: /follow Nestor"
+        
+        await update.message.reply_text(text, parse_mode='HTML')
+    
+    async def follow(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Follow a leader wallet"""
+        user_id = update.effective_user.id
+        
+        if not context.args:
+            await update.message.reply_text("Usage: /follow <leader_name> [copy_percent]\nExample: /follow Nestor 50")
+            return
+        
+        leader_name = context.args[0]
+        copy_percent = float(context.args[1]) if len(context.args) > 1 else 100.0
+        
+        leaders = self.db.get_all_leaders(active_only=True)
+        leader = next((l for l in leaders if l.name.lower() == leader_name.lower()), None)
+        
+        if not leader:
+            await update.message.reply_text(f"❌ Leader '{leader_name}' not found. Use /leaders to see available leaders.")
+            return
+        
+        if copy_percent < 0 or copy_percent > 100:
+            await update.message.reply_text("❌ Copy percent must be between 0 and 100")
+            return
+        
+        self.db.follow_leader(str(user_id), leader.id, copy_percent)
+        
+        await update.message.reply_text(
+            f"✅ Now following <b>{leader.name}</b>!\n\n"
+            f"Copy percentage: {copy_percent}%\n\n"
+            f"You will automatically copy {copy_percent}% of their trades.",
+            parse_mode='HTML'
+        )
+    
+    async def unfollow(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Unfollow a leader wallet"""
+        user_id = update.effective_user.id
+        
+        if not context.args:
+            await update.message.reply_text("Usage: /unfollow <leader_name>")
+            return
+        
+        leader_name = context.args[0]
+        
+        leaders = self.db.get_all_leaders(active_only=True)
+        leader = next((l for l in leaders if l.name.lower() == leader_name.lower()), None)
+        
+        if not leader:
+            await update.message.reply_text(f"❌ Leader '{leader_name}' not found")
+            return
+        
+        success = self.db.unfollow_leader(str(user_id), leader.id)
+        
+        if success:
+            await update.message.reply_text(f"✅ Unfollowed {leader.name}")
+        else:
+            await update.message.reply_text(f"❌ You weren't following {leader.name}")
+    
+    async def my_leaders(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show which leaders the user is following"""
+        user_id = update.effective_user.id
+        
+        following = self.db.get_user_following(str(user_id))
+        
+        if not following:
+            await update.message.reply_text(
+                "You're not following any leaders yet.\n\n"
+                "Use /leaders to see available leaders\n"
+                "Use /follow <name> to start copying trades"
+            )
+            return
+        
+        text = "🎯 <b>Your Leaders</b>\n\n"
+        
+        leaders = self.db.get_all_leaders(active_only=False)
+        leader_map = {l.id: l for l in leaders}
+        
+        for follow in following:
+            leader = leader_map.get(follow.leader_id)
+            if leader:
+                text += f"✅ <b>{leader.name}</b>\n"
+                text += f"Copy %: {follow.copy_percent}%\n"
+                text += f"Status: {'🟢 Active' if follow.is_active else '🔴 Paused'}\n\n"
+        
+        text += "\nManage: /follow <name> [%] | /unfollow <name>"
+        
+        await update.message.reply_text(text, parse_mode='HTML')
+    
+    async def admin_add_leader(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Admin command to add a new leader wallet"""
+        user_id = update.effective_user.id
+        
+        if str(user_id) != self.admin_id:
+            await update.message.reply_text("❌ Admin only command")
+            return
+        
+        if len(context.args) < 2:
+            await update.message.reply_text(
+                "Usage: /add_leader <name> <wallet_address> [description]\n\n"
+                "Example: /add_leader Nestor 8jY3... 'Experienced DeFi trader'"
+            )
+            return
+        
+        name = context.args[0]
+        wallet_address = context.args[1]
+        description = ' '.join(context.args[2:]) if len(context.args) > 2 else ""
+        
+        try:
+            leader = self.db.create_leader(name, wallet_address, description)
+            await update.message.reply_text(
+                f"✅ Leader wallet added!\n\n"
+                f"Name: {leader.name}\n"
+                f"Address: {leader.wallet_address}\n"
+                f"Description: {leader.description or 'N/A'}"
+            )
+        except Exception as e:
+            await update.message.reply_text(f"❌ Error: {str(e)}")
+    
     async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
         """Handle inline button callbacks"""
         query = update.callback_query
@@ -609,19 +745,36 @@ Network: {network_name} 🌐
         
         elif action == "copy_trade":
             user = self.db.get_user(user_id)
+            following = self.db.get_user_following(str(user_id))
+            
             if user:
                 status = "✅ Active" if user.is_subscribed and not user.is_paused else "❌ Inactive"
-                await query.message.reply_text(
-                    f"🔄 <b>Copy Trading</b>\n\n"
-                    f"Status: {status}\n"
-                    f"Allocation: {user.allocation_percentage}%\n\n"
-                    f"Commands:\n"
-                    f"/agree - Enable copy trading\n"
-                    f"/set_alloc <percent> - Set allocation\n"
-                    f"/pause - Pause copying\n"
-                    f"/resume - Resume copying",
-                    parse_mode='HTML'
-                )
+                
+                text = f"🔄 <b>Copy Trading</b>\n\n"
+                text += f"Status: {status}\n"
+                text += f"Allocation: {user.allocation_percentage}%\n\n"
+                
+                if following:
+                    text += "<b>Following:</b>\n"
+                    leaders = self.db.get_all_leaders(active_only=False)
+                    leader_map = {l.id: l for l in leaders}
+                    
+                    for follow in following:
+                        leader = leader_map.get(follow.leader_id)
+                        if leader:
+                            text += f"• {leader.name} ({follow.copy_percent}%)\n"
+                    text += "\n"
+                else:
+                    text += "Not following any leaders yet.\n\n"
+                
+                text += f"<b>Commands:</b>\n"
+                text += f"/leaders - View available leaders\n"
+                text += f"/follow <name> - Follow a leader\n"
+                text += f"/my_leaders - Your leaders\n"
+                text += f"/pause - Pause copying\n"
+                text += f"/resume - Resume copying"
+                
+                await query.message.reply_text(text, parse_mode='HTML')
         
         elif action == "sniper":
             await query.message.reply_text(
@@ -725,8 +878,15 @@ def create_application():
     application.add_handler(CommandHandler("limit_order", bot.limit_order))
     application.add_handler(CommandHandler("dca_setup", bot.dca_setup))
     application.add_handler(CommandHandler("sniper_setup", bot.sniper_setup))
+    
+    application.add_handler(CommandHandler("leaders", bot.leaders))
+    application.add_handler(CommandHandler("follow", bot.follow))
+    application.add_handler(CommandHandler("unfollow", bot.unfollow))
+    application.add_handler(CommandHandler("my_leaders", bot.my_leaders))
+    
     application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
     application.add_handler(CommandHandler("admin_stats", bot.admin_stats))
+    application.add_handler(CommandHandler("add_leader", bot.admin_add_leader))
     
     application.add_handler(CallbackQueryHandler(bot.button_callback))
     
