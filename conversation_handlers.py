@@ -950,11 +950,15 @@ class ConversationHandlers:
                 reply_markup=reply_markup
             )
         else:
-            await update.callback_query.message.edit_text(
-                message_text,
-                parse_mode='HTML',
-                reply_markup=reply_markup
-            )
+            try:
+                await update.callback_query.message.edit_text(
+                    message_text,
+                    parse_mode='HTML',
+                    reply_markup=reply_markup
+                )
+            except Exception:
+                # Message content unchanged, ignore the error
+                pass
         
         return COPYTRADE_CONFIG
     
