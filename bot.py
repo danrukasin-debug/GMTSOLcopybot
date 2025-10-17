@@ -6,7 +6,7 @@ from telegram.ext import Application, CommandHandler, CallbackQueryHandler, Cont
 from database import Database
 from solana_service import SolanaWallet
 from solana_copy_trading import SolanaCopyTradingEngine
-from conversation_handlers import ConversationHandlers, BUY_FROM_TOKEN, BUY_TO_TOKEN, BUY_AMOUNT, BUY_CONFIRM, SELL_FROM_TOKEN, SELL_TO_TOKEN, SELL_AMOUNT, SELL_CONFIRM, WITHDRAW_TOKEN, WITHDRAW_AMOUNT, WITHDRAW_ADDRESS, WITHDRAW_CONFIRM, LIMIT_TYPE, LIMIT_FROM, LIMIT_TO, LIMIT_AMOUNT, LIMIT_PRICE, LIMIT_CONFIRM, DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM, SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM, WATCHLIST_ACTION, WATCHLIST_TOKEN
+from conversation_handlers import ConversationHandlers, BUY_FROM_TOKEN, BUY_TO_TOKEN, BUY_AMOUNT, BUY_CONFIRM, SELL_FROM_TOKEN, SELL_TO_TOKEN, SELL_AMOUNT, SELL_CONFIRM, WITHDRAW_TOKEN, WITHDRAW_AMOUNT, WITHDRAW_ADDRESS, WITHDRAW_CONFIRM, LIMIT_TYPE, LIMIT_FROM, LIMIT_TO, LIMIT_AMOUNT, LIMIT_PRICE, LIMIT_CONFIRM, DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM, SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM, WATCHLIST_ACTION, WATCHLIST_TOKEN, COPYTRADE_WALLET, COPYTRADE_CONFIG, COPYTRADE_INPUT
 
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -1249,11 +1249,37 @@ def create_application():
     )
     application.add_handler(watchlist_conv)
     
+    # Copy trade conversation handler
+    copytrade_conv = ConversationHandler(
+        entry_points=[
+            CallbackQueryHandler(conv_handlers.copytrade_new_start, pattern="^copytrade_new$")
+        ],
+        states={
+            COPYTRADE_WALLET: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_wallet)],
+            COPYTRADE_CONFIG: [
+                CallbackQueryHandler(conv_handlers.copytrade_config_tag, pattern="^config_tag$"),
+                CallbackQueryHandler(conv_handlers.copytrade_config_buy_pct, pattern="^config_buy_pct$"),
+                CallbackQueryHandler(conv_handlers.copytrade_config_buy_gas, pattern="^config_buy_gas$"),
+                CallbackQueryHandler(conv_handlers.copytrade_config_sell_gas, pattern="^config_sell_gas$"),
+                CallbackQueryHandler(conv_handlers.copytrade_config_slippage, pattern="^config_slippage$"),
+                CallbackQueryHandler(conv_handlers.copytrade_config_advanced, pattern="^config_advanced$"),
+                CallbackQueryHandler(conv_handlers.copytrade_toggle_sells, pattern="^config_copy_sells$"),
+                CallbackQueryHandler(conv_handlers.copytrade_toggle_auto_sell, pattern="^config_auto_sell$"),
+                CallbackQueryHandler(conv_handlers.copytrade_save, pattern="^copytrade_save$"),
+                CallbackQueryHandler(conv_handlers.copytrade_cancel, pattern="^copytrade_cancel$")
+            ],
+            COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_handle_input)]
+        },
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+    )
+    application.add_handler(copytrade_conv)
+    
     # Simple command handlers
     application.add_handler(CommandHandler("positions", conv_handlers.positions))
     application.add_handler(CommandHandler("rewards", conv_handlers.rewards))
     application.add_handler(CommandHandler("settings", conv_handlers.settings))
     application.add_handler(CommandHandler("copy_trade", conv_handlers.copy_trade_menu))
+    application.add_handler(CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$"))
     application.add_handler(CommandHandler("help", bot.help_command))
     
     # Legacy handlers

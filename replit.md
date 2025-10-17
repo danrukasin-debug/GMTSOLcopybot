@@ -5,7 +5,7 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 
 ## Project Status
 **Date:** October 17, 2025
-**Status:** Solana Integration Complete - MVP Ready
+**Status:** Solana Integration Complete - Trojan-Style UI Implemented
 
 ## Architecture
 

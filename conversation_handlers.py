@@ -19,6 +19,7 @@ LIMIT_TYPE, LIMIT_FROM, LIMIT_TO, LIMIT_AMOUNT, LIMIT_PRICE, LIMIT_CONFIRM = ran
 DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM = range(18, 23)
 SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM = range(23, 26)
 WATCHLIST_ACTION, WATCHLIST_TOKEN = range(26, 28)
+COPYTRADE_WALLET, COPYTRADE_CONFIG, COPYTRADE_INPUT = range(28, 31)
 
 class ConversationHandlers:
     def __init__(self, db: Database, use_mainnet: bool = False):
@@ -853,27 +854,359 @@ class ConversationHandlers:
             reply_markup=reply_markup
         )
     
+    # ========== COPY TRADE CONVERSATION ==========
+    async def copytrade_new_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start new copy trade setup"""
+        query = update.callback_query
+        await query.answer()
+        
+        # Initialize config with defaults
+        context.user_data['copytrade_config'] = {
+            'tag': '',
+            'buy_percentage': 10,
+            'copy_sells': True,
+            'buy_gas': 0.0015,
+            'sell_gas': 0.0015,
+            'slippage': 15,
+            'auto_sell': False
+        }
+        
+        await query.message.reply_text(
+            "🎯 <b>New Copy Trade Setup</b>\n\n"
+            "Please enter the target wallet address to copy:\n\n"
+            "Type /cancel to abort.",
+            parse_mode='HTML'
+        )
+        return COPYTRADE_WALLET
+    
+    async def copytrade_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Save wallet and show configuration"""
+        wallet_address = update.message.text.strip()
+        
+        # Basic validation (Solana addresses are 32-44 chars)
+        if len(wallet_address) < 32:
+            await update.message.reply_text(
+                "❌ Invalid wallet address. Please enter a valid Solana address."
+            )
+            return COPYTRADE_WALLET
+        
+        context.user_data['copytrade_config']['target_wallet'] = wallet_address
+        
+        # Show configuration interface
+        return await self.show_copytrade_config(update, context)
+    
+    async def show_copytrade_config(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Display copy trade configuration interface - Trojan style"""
+        config = context.user_data.get('copytrade_config', {})
+        
+        target_wallet = config.get('target_wallet', '—')
+        tag = config.get('tag', '—')
+        buy_pct = config.get('buy_percentage', 10)
+        copy_sells = "✅ Yes" if config.get('copy_sells', True) else "❌ No"
+        buy_gas = config.get('buy_gas', 0.0015)
+        sell_gas = config.get('sell_gas', 0.0015)
+        slippage = config.get('slippage', 15)
+        auto_sell = "✅" if config.get('auto_sell', False) else "❌"
+        
+        # Truncate wallet for display
+        if target_wallet != '—' and len(target_wallet) > 10:
+            wallet_display = f"{target_wallet[:6]}...{target_wallet[-6:]}"
+        else:
+            wallet_display = target_wallet
+        
+        message_text = (
+            "⚙️ <b>Copy Trade Configuration</b>\n\n"
+            "To manage your Copy Trade:\n"
+            "- Click the buttons below to configure settings\n"
+            "- Click 'Add' to save this copy trade setup\n\n"
+            f"<b>Tag:</b> {tag}\n"
+            f"<b>Target Wallet:</b> <code>{wallet_display}</code>\n"
+            f"<b>Buy Percentage:</b> {buy_pct}%\n"
+            f"<b>Copy Sells:</b> {copy_sells}\n"
+            f"<b>Buy Gas:</b> {buy_gas} SOL\n"
+            f"<b>Sell Gas:</b> {sell_gas} SOL\n"
+            f"<b>Slippage:</b> {slippage}%\n"
+            f"<b>Auto Sell:</b> {auto_sell}"
+        )
+        
+        keyboard = [
+            [InlineKeyboardButton("🏷️ Set Tag", callback_data="config_tag")],
+            [InlineKeyboardButton("📊 Buy %", callback_data="config_buy_pct"),
+             InlineKeyboardButton("💰 Copy Sells", callback_data="config_copy_sells")],
+            [InlineKeyboardButton("⛽ Buy Gas", callback_data="config_buy_gas"),
+             InlineKeyboardButton("⛽ Sell Gas", callback_data="config_sell_gas")],
+            [InlineKeyboardButton("📉 Slippage", callback_data="config_slippage")],
+            [InlineKeyboardButton("⚙️ Advanced Features ↓", callback_data="config_advanced")],
+            [InlineKeyboardButton("🔄 Auto Sell", callback_data="config_auto_sell")],
+            [InlineKeyboardButton("➕ Add", callback_data="copytrade_save")],
+            [InlineKeyboardButton("⬅️ Back", callback_data="copytrade_cancel")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        if update.message:
+            await update.message.reply_text(
+                message_text,
+                parse_mode='HTML',
+                reply_markup=reply_markup
+            )
+        else:
+            await update.callback_query.message.edit_text(
+                message_text,
+                parse_mode='HTML',
+                reply_markup=reply_markup
+            )
+        
+        return COPYTRADE_CONFIG
+    
+    async def copytrade_toggle_sells(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Toggle copy sells setting"""
+        query = update.callback_query
+        await query.answer()
+        
+        config = context.user_data.get('copytrade_config', {})
+        config['copy_sells'] = not config.get('copy_sells', True)
+        context.user_data['copytrade_config'] = config
+        
+        return await self.show_copytrade_config(update, context)
+    
+    async def copytrade_toggle_auto_sell(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Toggle auto sell setting"""
+        query = update.callback_query
+        await query.answer()
+        
+        config = context.user_data.get('copytrade_config', {})
+        config['auto_sell'] = not config.get('auto_sell', False)
+        context.user_data['copytrade_config'] = config
+        
+        return await self.show_copytrade_config(update, context)
+    
+    async def copytrade_config_tag(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for tag input"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['config_field'] = 'tag'
+        await query.message.reply_text(
+            "Please enter a tag/name for this copy trade setup:\n\n"
+            "Type /cancel to abort."
+        )
+        return COPYTRADE_INPUT
+    
+    async def copytrade_config_buy_pct(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for buy percentage"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['config_field'] = 'buy_percentage'
+        await query.message.reply_text(
+            "Enter buy percentage (1-100):\n\n"
+            "Example: 10 (for 10%)\n\n"
+            "Type /cancel to abort."
+        )
+        return COPYTRADE_INPUT
+    
+    async def copytrade_config_buy_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for buy gas amount"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['config_field'] = 'buy_gas'
+        await query.message.reply_text(
+            "Enter buy gas in SOL:\n\n"
+            "Example: 0.0015\n\n"
+            "Type /cancel to abort."
+        )
+        return COPYTRADE_INPUT
+    
+    async def copytrade_config_sell_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for sell gas amount"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['config_field'] = 'sell_gas'
+        await query.message.reply_text(
+            "Enter sell gas in SOL:\n\n"
+            "Example: 0.0015\n\n"
+            "Type /cancel to abort."
+        )
+        return COPYTRADE_INPUT
+    
+    async def copytrade_config_slippage(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for slippage percentage"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['config_field'] = 'slippage'
+        await query.message.reply_text(
+            "Enter slippage percentage (1-50):\n\n"
+            "Example: 15 (for 15%)\n\n"
+            "Type /cancel to abort."
+        )
+        return COPYTRADE_INPUT
+    
+    async def copytrade_config_advanced(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Show advanced features info"""
+        query = update.callback_query
+        await query.answer("⚙️ Advanced features coming soon!")
+        
+        # Just return to config screen for now
+        return await self.show_copytrade_config(update, context)
+    
+    async def copytrade_handle_input(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Handle configuration input"""
+        field = context.user_data.get('config_field')
+        value = update.message.text.strip()
+        config = context.user_data.get('copytrade_config', {})
+        
+        try:
+            if field == 'tag':
+                config['tag'] = value
+            elif field == 'buy_percentage':
+                pct = float(value)
+                if pct < 1 or pct > 100:
+                    await update.message.reply_text("❌ Buy percentage must be between 1 and 100.")
+                    return COPYTRADE_INPUT
+                config['buy_percentage'] = pct
+            elif field == 'buy_gas':
+                gas = float(value)
+                if gas < 0:
+                    await update.message.reply_text("❌ Gas amount must be positive.")
+                    return COPYTRADE_INPUT
+                config['buy_gas'] = gas
+            elif field == 'sell_gas':
+                gas = float(value)
+                if gas < 0:
+                    await update.message.reply_text("❌ Gas amount must be positive.")
+                    return COPYTRADE_INPUT
+                config['sell_gas'] = gas
+            elif field == 'slippage':
+                slip = float(value)
+                if slip < 1 or slip > 50:
+                    await update.message.reply_text("❌ Slippage must be between 1 and 50%.")
+                    return COPYTRADE_INPUT
+                config['slippage'] = slip
+            
+            context.user_data['copytrade_config'] = config
+            return await self.show_copytrade_config(update, context)
+            
+        except ValueError:
+            await update.message.reply_text("❌ Please enter a valid number.")
+            return COPYTRADE_INPUT
+    
+    async def copytrade_save(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Save copy trade configuration"""
+        query = update.callback_query
+        await query.answer()
+        
+        user_id = update.effective_user.id
+        config = context.user_data.get('copytrade_config', {})
+        
+        target_wallet = config.get('target_wallet')
+        buy_pct = config.get('buy_percentage', 10)
+        
+        # Check if leader exists, if not create it
+        leader = self.db.get_leader_by_address(target_wallet)
+        if not leader:
+            # Create new leader entry using session directly
+            from database import LeaderWallet
+            leader = LeaderWallet(
+                name=f"Custom_{target_wallet[:8]}",
+                wallet_address=target_wallet,
+                description="User-added wallet"
+            )
+            self.db.session.add(leader)
+            self.db.session.commit()
+            leader = self.db.get_leader_by_address(target_wallet)
+        
+        # Add follower relationship
+        self.db.add_follower(
+            telegram_id=user_id,
+            leader_id=leader.id,
+            copy_percentage=buy_pct
+        )
+        
+        await query.message.edit_text(
+            f"✅ <b>Copy Trade Added!</b>\n\n"
+            f"Target: <code>{target_wallet[:8]}...{target_wallet[-8:]}</code>\n"
+            f"Copy: {buy_pct}%\n\n"
+            f"You will now copy this wallet's trades!",
+            parse_mode='HTML'
+        )
+        
+        context.user_data.clear()
+        return ConversationHandler.END
+    
+    async def copytrade_cancel(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Cancel copy trade setup"""
+        query = update.callback_query
+        await query.answer()
+        
+        await query.message.edit_text("❌ Copy trade setup cancelled.")
+        context.user_data.clear()
+        return ConversationHandler.END
+    
     # ========== COPY TRADE MENU HANDLER ==========
     async def copy_trade_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Show copy trade management menu"""
+        """Show copy trade management menu - Trojan style"""
         user_id = update.effective_user.id
+        
+        # Handle both command and callback query
+        if update.callback_query:
+            query = update.callback_query
+            await query.answer()
+            message = query.message
+        else:
+            message = update.message
         
         # Get leaders user is following
         followers = self.db.get_user_followers(user_id)
         
-        keyboard = [
-            [InlineKeyboardButton("➕ Follow New Leader", callback_data="copytrade_add")],
-            [InlineKeyboardButton("➖ Unfollow Leader", callback_data="copytrade_remove")],
-            [InlineKeyboardButton("👥 My Leaders", callback_data="copytrade_view")]
-        ]
+        # Build copy trade list or show empty message
+        if followers and len(followers) > 0:
+            trades_list = ""
+            for follower in followers:
+                leader = self.db.get_leader_by_id(follower.leader_id)
+                if leader:
+                    status_emoji = "🟢" if not follower.is_paused else "🟠"
+                    trades_list += f"\n{status_emoji} <b>{leader.name}</b>\n"
+                    trades_list += f"Wallet: <code>{leader.wallet_address[:8]}...{leader.wallet_address[-8:]}</code>\n"
+                    trades_list += f"Copy: {follower.copy_percentage}%\n"
+            
+            message_text = (
+                "<b>Copy Trade</b>\n\n"
+                "📋 <b>Your Copy Trades:</b>\n"
+                f"{trades_list}\n"
+                "🟢 Indicates a copy trade setup is active.\n"
+                "🟠 Indicates a copy trade setup is paused.\n\n"
+                "To manage your Copy Trade:\n"
+                "- Click 'Active/Pause' to toggle status\n"
+                "- Delete a Copy Trade by clicking 'Delete'"
+            )
+            
+            keyboard = [
+                [InlineKeyboardButton("➕ New", callback_data="copytrade_new")],
+                [InlineKeyboardButton("⏸️ Pause All", callback_data="copytrade_pause_all"),
+                 InlineKeyboardButton("▶️ Resume All", callback_data="copytrade_resume_all")],
+                [InlineKeyboardButton("⬅️ Back", callback_data="back_to_main")]
+            ]
+        else:
+            message_text = (
+                "<b>Copy Trade</b>\n\n"
+                "Copy Trade allows you to copy the buys and sells of any target wallet.\n\n"
+                "🟢 Indicates a copy trade setup is active.\n"
+                "🟠 Indicates a copy trade setup is paused.\n\n"
+                "You do not have any copy trades setup yet. Click on the New button to create one!"
+            )
+            
+            keyboard = [
+                [InlineKeyboardButton("➕ New", callback_data="copytrade_new")],
+                [InlineKeyboardButton("⬅️ Back", callback_data="back_to_main")]
+            ]
+        
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        following_count = len(followers) if followers else 0
-        
-        await update.message.reply_text(
-            "🔄 <b>Copy Trade Manager</b>\n\n"
-            f"Following: {following_count} leaders\n\n"
-            "Choose an action:",
+        await message.reply_text(
+            message_text,
             parse_mode='HTML',
             reply_markup=reply_markup
         )
