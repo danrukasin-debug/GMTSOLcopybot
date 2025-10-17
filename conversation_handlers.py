@@ -860,6 +860,9 @@ class ConversationHandlers:
         query = update.callback_query
         await query.answer()
         
+        user_id = query.from_user.id
+        logger.info(f"[COPYTRADE] User {user_id} started new copy trade setup")
+        
         # Initialize config with defaults
         context.user_data['copytrade_config'] = {
             'tag': '',
@@ -877,20 +880,25 @@ class ConversationHandlers:
             "Type /cancel to abort.",
             parse_mode='HTML'
         )
+        logger.info(f"[COPYTRADE] User {user_id} - waiting for wallet address (state: COPYTRADE_WALLET)")
         return COPYTRADE_WALLET
     
     async def copytrade_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Save wallet and show configuration"""
+        user_id = update.effective_user.id
         wallet_address = update.message.text.strip()
+        logger.info(f"[COPYTRADE] User {user_id} entered wallet: {wallet_address[:10]}...")
         
         # Basic validation (Solana addresses are 32-44 chars)
         if len(wallet_address) < 32:
+            logger.warning(f"[COPYTRADE] User {user_id} entered invalid wallet (too short)")
             await update.message.reply_text(
                 "❌ Invalid wallet address. Please enter a valid Solana address."
             )
             return COPYTRADE_WALLET
         
         context.user_data['copytrade_config']['target_wallet'] = wallet_address
+        logger.info(f"[COPYTRADE] User {user_id} - showing config screen")
         
         # Show configuration interface
         return await self.show_copytrade_config(update, context)

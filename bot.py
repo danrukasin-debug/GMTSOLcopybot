@@ -1326,7 +1326,8 @@ def create_application():
             ],
             COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_handle_input)]
         },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
+        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)],
+        per_message=True
     )
     application.add_handler(copytrade_conv)
     
