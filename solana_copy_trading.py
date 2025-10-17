@@ -21,6 +21,83 @@ class SolanaCopyTradingEngine:
         self.solana_service = SolanaService(use_mainnet=use_mainnet)
         self.dry_run = os.getenv('DRY_RUN', 'false').lower() == 'true'
     
+    async def execute_follower_copy_trade(
+        self,
+        follower_telegram_id: str,
+        input_token: str,
+        output_token: str,
+        usd_amount: float,
+        slippage_bps: int = 50
+    ) -> bool:
+        """
+        Execute a copy trade for a specific follower with calculated USD amount.
+        This is used by the transaction monitor for auto-copy.
+        
+        Args:
+            follower_telegram_id: Telegram ID of the follower
+            input_token: Input token symbol
+            output_token: Output token symbol
+            usd_amount: USD amount to trade (already calculated with copy %)
+            slippage_bps: Slippage tolerance in basis points
+            
+        Returns:
+            True if successful, False otherwise
+        """
+        await self.solana_service.connect()
+        
+        try:
+            input_mint = get_token_mint(input_token)
+            output_mint = get_token_mint(output_token)
+            
+            if not input_mint or not output_mint:
+                return False
+            
+            follower_wallet_data = self.db.get_wallet(follower_telegram_id)
+            if not follower_wallet_data:
+                return False
+            
+            encryption_key = os.getenv('ENCRYPTION_KEY')
+            follower_wallet = SolanaWallet.from_encrypted_key(
+                follower_wallet_data.encrypted_private_key,
+                encryption_key
+            )
+            
+            amount_in_tokens = await self._convert_usd_to_tokens(
+                input_token,
+                input_mint,
+                usd_amount
+            )
+            
+            if self.dry_run:
+                tx_signature = "DRY_RUN_TX"
+            else:
+                tx_signature = await self.solana_service.swap_tokens(
+                    follower_wallet,
+                    input_mint,
+                    output_mint,
+                    amount_in_tokens,
+                    slippage_bps
+                )
+            
+            self.db.log_trade(
+                follower_telegram_id=str(follower_telegram_id),
+                input_token=input_token,
+                output_token=output_token,
+                input_amount=float(amount_in_tokens),
+                output_amount=0.0,
+                usd_value=usd_amount,
+                tx_signature=tx_signature
+            )
+            
+            return True
+            
+        except Exception as e:
+            import logging
+            logging.error(f"Follower copy trade failed for {follower_telegram_id}: {e}")
+            return False
+        finally:
+            await self.solana_service.disconnect()
+    
     async def execute_leader_trade(
         self,
         leader_telegram_id: str,

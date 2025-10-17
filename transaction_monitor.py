@@ -164,23 +164,27 @@ class TransactionMonitor:
                     
                     follower_usd = usd_amount * (follower_rel.copy_percent / 100.0)
                     
-                    await self.copy_engine.execute_leader_trade(
-                        leader_telegram_id=follower_rel.telegram_id,
+                    if follower_usd < 0.01:
+                        continue
+                    
+                    success = await self.copy_engine.execute_follower_copy_trade(
+                        follower_telegram_id=follower_rel.telegram_id,
                         input_token=input_symbol,
                         output_token=output_symbol,
                         usd_amount=follower_usd,
                         slippage_bps=50
                     )
                     
-                    await self.bot.send_message(
-                        chat_id=follower_rel.telegram_id,
-                        text=f"🔄 <b>Auto-Copy Trade Executed!</b>\n\n"
-                             f"Leader: {leader.name}\n"
-                             f"Trade: {input_symbol} → {output_symbol}\n"
-                             f"Your Amount: ${follower_usd:.2f}\n"
-                             f"Copy %: {follower_rel.copy_percent}%",
-                        parse_mode='HTML'
-                    )
+                    if success:
+                        await self.bot.send_message(
+                            chat_id=follower_rel.telegram_id,
+                            text=f"🔄 <b>Auto-Copy Trade Executed!</b>\n\n"
+                                 f"Leader: {leader.name}\n"
+                                 f"Trade: {input_symbol} → {output_symbol}\n"
+                                 f"Your Amount: ${follower_usd:.2f}\n"
+                                 f"Copy %: {follower_rel.copy_percent}%",
+                            parse_mode='HTML'
+                        )
                     
                 except Exception as e:
                     logger.error(f"Error copying trade for follower {follower_rel.telegram_id}: {e}")

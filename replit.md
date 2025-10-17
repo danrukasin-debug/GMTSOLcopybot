@@ -15,11 +15,14 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 3. **encryption.py** - Fernet encryption utilities for secure private key storage
 4. **solana_service.py** - Solana RPC integration and Jupiter DEX connectivity
 5. **solana_copy_trading.py** - Copy trading engine for Solana with USD-based allocation
-6. **main.py** - Application entry point with environment validation
+6. **transaction_monitor.py** - Background service monitoring leader transactions for auto-copy
+7. **main.py** - Application entry point with environment validation
 
 ### Database Schema
 - **users** - User profiles, allocation settings, subscription status
 - **wallet_credentials** - Encrypted Solana private keys and public addresses
+- **leader_wallets** - Registered leader wallets (Nestor, Achilles, Odysseus, etc.)
+- **follower_leaders** - Many-to-many relationship tracking who follows which leaders with copy percentages
 - **strategy_config** - User strategy settings (limit orders, DCA, sniper)
 - **dca_jobs** - Scheduled DCA trading jobs
 - **sniper_rules** - Auto-buy rules for new token listings
@@ -30,12 +33,15 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - ✅ Solana wallet generation and import
 - ✅ Encrypted private key storage using Fernet
 - ✅ PostgreSQL database for persistent storage
-- ✅ Copy trading with USD-based proportional allocation
+- ✅ **Multi-leader copy trading system** - Follow multiple wallets (Nestor, Achilles, Odysseus, etc.)
+- ✅ **Transaction monitoring** - Auto-detects and mirrors leader trades via RPC polling
+- ✅ **Per-leader allocation** - Set different copy percentages for each leader
+- ✅ USD-based proportional allocation
 - ✅ Jupiter DEX integration for swaps
-- ✅ Leader/admin trade execution
 - ✅ Real-time trade notifications
 - ✅ Risk management with allocation limits
 - ✅ Dry-run mode for testing
+- ✅ **Trojan-style inline keyboard UI** - Professional green button interface
 - ✅ Limit orders (Jupiter API)
 - ✅ Balance checking and wallet management
 - 🔄 DCA (Dollar Cost Averaging) - Coming soon
@@ -44,14 +50,18 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 ## User Commands
 
 ### Wallet Management
-- `/start` - Welcome message and command list
+- `/start` - Welcome message with Trojan-style inline buttons
 - `/link_wallet <privateKey>` - Import existing Solana wallet
 - `/generate_wallet` - Create new Solana wallet
 - `/balance` - Check SOL balance
 
-### Copy Trading
+### Multi-Leader Copy Trading
+- `/leaders` - View all available leader wallets (Nestor, Achilles, Odysseus, etc.)
+- `/follow <name> [percent]` - Follow a leader wallet and set copy percentage
+- `/unfollow <name>` - Unfollow a leader wallet
+- `/my_leaders` - View which leaders you're following
 - `/agree` - Accept terms and enable copy trading
-- `/set_alloc <percent>` - Set copy allocation percentage (0-100%)
+- `/set_alloc <percent>` - Set global allocation percentage (0-100%)
 - `/status` - View current settings and wallet info
 - `/pause` - Temporarily stop copying trades
 - `/resume` - Resume copying trades
@@ -62,8 +72,9 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - `/dca_setup` - Configure DCA strategy (coming soon)
 - `/sniper_setup` - Configure sniper bot (coming soon)
 
-## Admin Commands (Leader Only)
-- `/admin_trade <from_token> <to_token> <usd_amount>` - Execute USD-based trade that auto-copies to followers
+## Admin Commands
+- `/add_leader <name> <wallet_address> [description]` - Register a new leader wallet
+- `/admin_trade <from_token> <to_token> <usd_amount>` - Execute USD-based trade (legacy)
 - `/admin_stats` - Show active users and recent trade logs
 
 ## Environment Variables
@@ -173,7 +184,30 @@ This bot was migrated from centralized exchange (Binance/CCXT) integration to So
 /set_alloc 10
 ```
 
-### Admin Trade Execution
+### Multi-Leader Copy Trading
+```
+# View available leaders
+/leaders
+
+# Follow specific leaders with custom allocations
+/follow Nestor 50
+/follow Achilles 30
+
+# Check which leaders you're following
+/my_leaders
+
+# Unfollow a leader
+/unfollow Nestor
+```
+
+### Admin: Register Leader Wallets
+```
+/add_leader Nestor 8jY3xzJ4... "Experienced DeFi trader"
+/add_leader Achilles 5kT9wM2... "Solana NFT expert"
+/add_leader Odysseus 9pL4nQ7... "Meme coin specialist"
+```
+
+### Admin Trade Execution (Legacy)
 ```
 /admin_trade SOL USDC 1000
 ```
@@ -182,6 +216,14 @@ This will:
 2. Automatically copy the trade to all active followers
 3. Each follower swaps based on their allocation % (e.g., 10% = $100)
 4. All transactions logged to database with signatures
+
+### Automatic Copy Trading
+When a leader wallet executes a trade:
+1. Transaction monitor detects the swap on-chain
+2. Identifies input/output tokens and amount
+3. Calculates proportional amount for each follower (based on copy %)
+4. Auto-executes the same trade for all followers
+5. Sends notification to each follower
 
 ### Limit Order Example
 ```
