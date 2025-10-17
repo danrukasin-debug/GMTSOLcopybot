@@ -1,7 +1,6 @@
 import os
 import logging
 import asyncio
-from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from database import Database
 from solana_service import SolanaWallet
@@ -29,7 +28,7 @@ class TradingBot:
     def is_admin(self, user_id):
         return str(user_id) == str(self.admin_id)
     
-    async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def start(self, update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
         db_user = self.db.get_user(user.id)
         
@@ -70,7 +69,7 @@ Network: {network_name} 🌐
 """
         await update.message.reply_text(welcome_message)
     
-    async def agree(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def agree(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -96,7 +95,7 @@ Network: {network_name} 🌐
             "You're all set! 🚀"
         )
     
-    async def link_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def link_wallet(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -147,7 +146,7 @@ Network: {network_name} 🌐
                 "Please check your private key format."
             )
     
-    async def generate_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def generate_wallet(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -182,7 +181,7 @@ Network: {network_name} 🌐
         except Exception as e:
             await update.message.reply_text(f"❌ Error generating wallet: {str(e)}")
     
-    async def balance(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def balance(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         
         wallet_data = self.db.get_wallet(user_id)
@@ -214,7 +213,7 @@ Network: {network_name} 🌐
         except Exception as e:
             await update.message.reply_text(f"❌ Error fetching balance: {str(e)}")
     
-    async def status(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def status(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -247,7 +246,7 @@ Network: {network_name} 🌐
 """
         await update.message.reply_text(status_text)
     
-    async def set_alloc(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def set_alloc(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -281,7 +280,7 @@ Network: {network_name} 🌐
         except ValueError:
             await update.message.reply_text("Please provide a valid number.")
     
-    async def pause(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def pause(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -296,7 +295,7 @@ Network: {network_name} 🌐
         self.db.update_user(user_id, is_paused=True)
         await update.message.reply_text("⏸️ Copy trading paused. Use /resume to continue.")
     
-    async def resume(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def resume(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         user = self.db.get_user(user_id)
         
@@ -311,7 +310,7 @@ Network: {network_name} 🌐
         self.db.update_user(user_id, is_paused=False)
         await update.message.reply_text("▶️ Copy trading resumed!")
     
-    async def admin_trade(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def admin_trade(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         
         if not self.is_admin(user_id):
@@ -367,7 +366,7 @@ Network: {network_name} 🌐
             await update.message.reply_text(f"❌ Trade error: {str(e)}")
             logger.error(f"Admin trade error: {e}")
     
-    async def admin_stats(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def admin_stats(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         
         if not self.is_admin(user_id):
@@ -393,13 +392,13 @@ Network: {network_name} 🌐
         
         await update.message.reply_text(stats_text)
     
-    async def positions(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def positions(self, update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "📊 Positions\n\n"
             "Feature coming soon! Track your open positions here."
         )
     
-    async def limit_order(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def limit_order(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         
         if len(context.args) != 4:
@@ -451,14 +450,14 @@ Network: {network_name} 🌐
         except Exception as e:
             await update.message.reply_text(f"❌ Error: {str(e)}")
     
-    async def dca_setup(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def dca_setup(self, update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "💹 DCA Setup\n\n"
             "Dollar Cost Averaging feature coming soon!\n\n"
             "This will allow you to automatically buy/sell at regular intervals."
         )
     
-    async def sniper_setup(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def sniper_setup(self, update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "🎯 Sniper Setup\n\n"
             "Auto-snipe new token listings feature coming soon!\n\n"

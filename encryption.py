@@ -24,5 +24,19 @@ class EncryptionManager:
 def generate_encryption_key():
     return Fernet.generate_key().decode()
 
+def encrypt_data(plaintext: str, encryption_key: str) -> str:
+    """Encrypt plaintext using the given encryption key."""
+    cipher = Fernet(encryption_key.encode())
+    if isinstance(plaintext, str):
+        plaintext = plaintext.encode()
+    return cipher.encrypt(plaintext).decode()
+
+def decrypt_data(ciphertext: str, encryption_key: str) -> str:
+    """Decrypt ciphertext using the given encryption key."""
+    cipher = Fernet(encryption_key.encode())
+    if isinstance(ciphertext, str):
+        ciphertext = ciphertext.encode()
+    return cipher.decrypt(ciphertext).decode()
+
 if __name__ == "__main__":
     print(f"Generated Encryption Key: {generate_encryption_key()}")

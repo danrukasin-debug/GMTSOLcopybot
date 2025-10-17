@@ -6,7 +6,6 @@ requires-python = ">=3.11"
 dependencies = [
     "aiohttp>=3.13.0",
     "base58>=2.1.1",
-    "ccxt>=4.5.11",
     "cryptography>=46.0.3",
     "jupiter-python-sdk>=0.0.2.0",
     "psycopg2-binary>=2.9.11",
@@ -15,5 +14,4 @@ dependencies = [
     "solana>=0.36.6",
     "solders>=0.26.0",
     "sqlalchemy>=2.0.44",
-    "telegram>=0.0.1",
 ]

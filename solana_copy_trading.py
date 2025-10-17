@@ -9,13 +9,12 @@ from decimal import Decimal
 
 from database import Database
 from solana_service import SolanaService, SolanaWallet, get_token_mint
-from telegram import Bot
 
 
 class SolanaCopyTradingEngine:
     """Execute leader trades and automatically copy to followers on Solana."""
     
-    def __init__(self, database: Database, bot: Bot, use_mainnet: bool = False):
+    def __init__(self, database: Database, bot, use_mainnet: bool = False):
         self.db = database
         self.bot = bot
         self.use_mainnet = use_mainnet
