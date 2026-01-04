@@ -1,0 +1,107 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "Arial",
+      "count": 53
+    },
+    {
+      "family": "Helvetica",
+      "count": 53
+    },
+    {
+      "family": "Verdana",
+      "count": 53
+    },
+    {
+      "family": "sans-serif",
+      "count": 53
+    },
+    {
+      "family": "Lucida Grande",
+      "count": 51
+    },
+    {
+      "family": "Lucida Sans Unicode",
+      "count": 51
+    },
+    {
+      "family": "HelveticaNeue-Light",
+      "count": 2
+    },
+    {
+      "family": "Helvetica Neue Light",
+      "count": 2
+    },
+    {
+      "family": "Helvetica Light",
+      "count": 2
+    }
+  ],
+  "colors": {
+    "primary": "#0A76BA",
+    "accent": "#0088CC",
+    "background": "#FFFFFF",
+    "textPrimary": "#0088CC",
+    "link": "#0088CC"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Lucida Grande",
+      "heading": "Lucida Grande"
+    },
+    "fontStacks": {
+      "body": [
+        "Lucida Grande",
+        "Lucida Sans Unicode",
+        "Arial",
+        "Helvetica",
+        "Verdana",
+        "sans-serif"
+      ],
+      "heading": [
+        "Lucida Grande",
+        "Lucida Sans Unicode",
+        "Arial",
+        "Helvetica",
+        "Verdana",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "HelveticaNeue-Light",
+        "Helvetica Neue Light",
+        "Helvetica Light",
+        "Helvetica",
+        "Arial",
+        "Verdana",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "12px",
+      "h2": "12px",
+      "body": "20px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "4px"
+  },
+  "components": {},
+  "images": {
+    "logo": "File saved at: attached_assets/logo.svg",
+    "favicon": "File saved at: attached_assets/favicon.svg",
+    "ogImage": "File saved at: attached_assets/ogImage.png"
+  },
+  "__framework_hints": [],
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Strong indicators: links to homepage, visible, src contains logo, class contains logo, src contains brand name \"Telegram\", reasonable size, SVG format, body location without header (penalty). Score: 64 (clear winner by 64 points)",
+    "confidence": 0.9
+  },
+  "confidence": {
+    "buttons": 0,
+    "colors": 0,
+    "overall": 0
+  }
+}
