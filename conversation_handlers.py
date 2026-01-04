@@ -416,41 +416,27 @@ class ConversationHandlers:
         amount = context.user_data['withdraw_amount']
         address = context.user_data['withdraw_address']
         
-        await query.edit_message_text(f"🔄 Executing withdrawal: {amount} {token} to {address[:8]}...")
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+            await query.edit_message_text(
+                "⚠️ <b>Connect a wallet and try again!!</b>",
+                parse_mode='HTML',
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+            context.user_data.clear()
+            return ConversationHandler.END
         
-        try:
-            engine = SolanaCopyTradingEngine(
-                database=self.db,
-                bot=context.bot,
-                use_mainnet=self.use_mainnet
-            )
-            
-            # Using the solana_service to perform the transfer
-            success = await engine.solana_service.transfer_tokens(
-                from_telegram_id=str(user_id),
-                to_address=address,
-                token_symbol=token,
-                amount=amount
-            )
-            
-            if success:
-                await context.bot.send_message(
-                    chat_id=user_id,
-                    text=f"✅ <b>Withdrawal Successful!</b>\n\n"
-                         f"Amount: {amount} {token}\n"
-                         f"To: <code>{address}</code>",
-                    parse_mode='HTML'
-                )
-            else:
-                await context.bot.send_message(
-                    chat_id=user_id,
-                    text="❌ Withdrawal failed. Check your balance and destination address."
-                )
-        except Exception as e:
-            await context.bot.send_message(
-                chat_id=user_id,
-                text=f"❌ Error: {str(e)}"
-            )
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await query.edit_message_text(
+            f"📋 <b>Withdrawal Request Submitted</b>\n\n"
+            f"Token: {token}\n"
+            f"Amount: {amount}\n"
+            f"To: <code>{address}</code>\n\n"
+            f"<i>Withdrawal processing is coming soon.</i>",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
         
         context.user_data.clear()
         return ConversationHandler.END
