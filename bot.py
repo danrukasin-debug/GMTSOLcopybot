@@ -23,6 +23,7 @@ DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM = range(18, 
 SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM = range(23, 26)
 WATCHLIST_ACTION, WATCHLIST_TOKEN = range(26, 28)
 SETTINGS_MENU, SETTINGS_NETWORK, SETTINGS_SLIPPAGE = range(28, 31)
+IMPORT_WALLET = 31
 
 class TradingBot:
     def __init__(self):
@@ -92,6 +93,9 @@ Network: {network_name} 🌐
             [
                 InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            ],
+            [
+                InlineKeyboardButton("📥 Import Wallet", callback_data="import_wallet")
             ],
             [
                 InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
