@@ -1,11 +1,21 @@
 import os
 import logging
 import asyncio
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 from database import Database
 from solana_copy_trading import SolanaCopyTradingEngine
-from conversation_handlers import ConversationHandlers
+from conversation_handlers import (
+    ConversationHandlers,
+    BUY_FROM_TOKEN, BUY_TO_TOKEN, BUY_AMOUNT, BUY_CONFIRM,
+    SELL_FROM_TOKEN, SELL_TO_TOKEN, SELL_AMOUNT, SELL_CONFIRM,
+    WITHDRAW_TOKEN, WITHDRAW_AMOUNT, WITHDRAW_ADDRESS, WITHDRAW_CONFIRM,
+    LIMIT_TYPE, LIMIT_FROM, LIMIT_TO, LIMIT_AMOUNT, LIMIT_PRICE, LIMIT_CONFIRM,
+    DCA_TOKEN_PAIR, DCA_AMOUNT, DCA_INTERVAL, DCA_DURATION, DCA_CONFIRM,
+    SNIPER_TOKEN, SNIPER_AMOUNT, SNIPER_CONFIRM,
+    WATCHLIST_ACTION, WATCHLIST_TOKEN,
+    COPYTRADE_WALLET, COPYTRADE_CONFIG, COPYTRADE_INPUT
+)
 
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -39,9 +49,6 @@ class TradingBot:
             engine = SolanaCopyTradingEngine(self.db, context.bot, self.use_mainnet)
             portfolio = await engine.solana_service.get_portfolio_value(funding_wallet_pubkey)
             funding_display_text = f"💎 SOL: <b>{portfolio['sol_balance']:.4f}</b> (${portfolio['sol_usd']:.2f})\n"
-            if portfolio['tokens']:
-                for token in portfolio['tokens']:
-                    funding_display_text += f"• {token['symbol']}: {token['balance']} (${token['usd_val']:.2f})\n"
             funding_display_text += f"💰 Total Value: <b>${portfolio['total_portfolio_usd']:.2f}</b>"
         except:
             funding_display_text = "Error loading live data"
@@ -60,6 +67,22 @@ Network: {network_name} 🌐
 """
         keyboard = [
             [InlineKeyboardButton("🔄 Refresh Funding Wallet", callback_data="refresh_funding")],
+            [
+                InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                InlineKeyboardButton("🔴 Sell", callback_data="sell")
+            ],
+            [
+                InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+            ],
+            [
+                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
+            ],
+            [
+                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
+                InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            ],
             [InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")],
             [InlineKeyboardButton("💰 Withdraw", callback_data="withdraw")],
             [InlineKeyboardButton("❓ Help", callback_data="help")]
@@ -82,6 +105,10 @@ Network: {network_name} 🌐
             await self.refresh_funding(update, context)
         elif query.data == "help":
             await self.help_command(update, context)
+        elif query.data == "positions":
+            await query.answer("Positions coming soon")
+        elif query.data == "settings":
+            await query.answer("Settings coming soon")
 
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         help_text = """
@@ -102,12 +129,52 @@ Need help? Contact @YourSupport
         application = Application.builder().token(os.environ.get('TELEGRAM_BOT_TOKEN')).build()
         conv_handlers = ConversationHandlers(self.db, self.use_mainnet)
         
+        # Setup conversation handlers
+        buy_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.buy_start, pattern="^buy$")],
+            states={
+                BUY_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_from_token)],
+                BUY_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_to_token)],
+                BUY_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_amount)],
+                BUY_CONFIRM: [CallbackQueryHandler(conv_handlers.buy_confirm, pattern="^buy_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
+        sell_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.sell_start, pattern="^sell$")],
+            states={
+                SELL_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_from_token)],
+                SELL_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_to_token)],
+                SELL_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_amount)],
+                SELL_CONFIRM: [CallbackQueryHandler(conv_handlers.sell_confirm, pattern="^sell_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
+        withdraw_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$")],
+            states={
+                WITHDRAW_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)],
+                WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_amount)],
+                WITHDRAW_ADDRESS: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_address)],
+                WITHDRAW_CONFIRM: [CallbackQueryHandler(conv_handlers.withdraw_confirm, pattern="^withdraw_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
         application.add_handler(CommandHandler("start", self.start))
         application.add_handler(CommandHandler("help", self.help_command))
-        application.add_handler(CallbackQueryHandler(self.button_callback, pattern="^(refresh_funding|back_to_main|help)$"))
-        application.add_handler(CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$"))
-        application.add_handler(CallbackQueryHandler(conv_handlers.withdraw_token, pattern="^withdraw_token_"))
-        application.add_handler(CallbackQueryHandler(conv_handlers.withdraw_confirm, pattern="^withdraw_confirm_"))
+        application.add_handler(buy_conv)
+        application.add_handler(sell_conv)
+        application.add_handler(withdraw_conv)
+        application.add_handler(CallbackQueryHandler(self.button_callback, pattern="^(refresh_funding|back_to_main|help|positions|settings)$"))
+        
+        # Placeholders for other features to match UI
+        application.add_handler(CallbackQueryHandler(lambda u, c: u.callback_query.answer("Feature coming soon"), pattern="^(limit_orders|dca_orders|copy_trade|sniper)$"))
         
         logger.info("GMT.Ai bot started...")
         application.run_polling()
