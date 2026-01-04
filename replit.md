@@ -4,8 +4,8 @@
 GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can generate/link Solana wallets, enable copy trading to follow a leader's trades on Jupiter DEX, and access advanced features like limit orders, DCA, and sniper functionality.
 
 ## Project Status
-**Date:** October 17, 2025
-**Status:** Core Features Fully Functional - Copy Trading, Buy/Sell, Multi-Leader Support Active
+**Date:** January 04, 2026
+**Status:** All Trading Features Fully Functional - Complete UI with Buy/Sell, Copy Trade, Limit Orders, DCA, Sniper, Positions, Settings
 
 ## Architecture
 
@@ -49,14 +49,19 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - Balance checking and wallet management
 - Settings and preferences management
 
-**🚧 Coming Soon (Placeholders):**
-- Withdraw to external wallets (UI ready, execution pending)
-- Limit orders (UI ready, Jupiter integration pending)
-- DCA (Dollar Cost Averaging) - UI ready, scheduler pending
-- Sniper bot for new token launches (UI ready, mempool monitoring pending)
-- Watchlist with live price tracking (UI ready, price feeds pending)
-- Rewards and referral tracking (UI ready, tracking logic pending)
-- Full portfolio positions and P/L tracking (SOL balance works, token tracking pending)
+**✅ Recently Added:**
+- Withdraw to external wallets - Full conversation flow with token selection and address validation
+- Limit orders - Interactive setup with buy/sell type, tokens, amount, and price
+- DCA (Dollar Cost Averaging) - Full setup with token pair, amount, interval, duration
+- Sniper bot - Token mint and amount configuration
+- Positions - Portfolio view with SOL balance and USD values
+- Settings - User info, wallet status, network, and default preferences
+- **Copy Trade SOL Balance Check** - Users are shown "Your SOL balance is too low to copy this wallet" if their balance is insufficient
+
+**🚧 Coming Soon:**
+- Watchlist with live price tracking
+- Rewards and referral tracking
+- Full SPL token positions tracking
 
 ## User Commands
 

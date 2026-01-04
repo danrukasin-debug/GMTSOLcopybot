@@ -106,11 +106,79 @@ Network: {network_name} 🌐
         elif query.data == "help":
             await self.help_command(update, context)
         elif query.data == "positions":
-             # Implementation for positions can be added here or in conversation_handlers
-             await query.answer("Positions display logic coming soon...")
+            await self.show_positions(update, context)
         elif query.data == "settings":
-             # Implementation for settings can be added here
-             await query.answer("Settings menu coming soon...")
+            await self.show_settings(update, context)
+
+    async def show_positions(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show user's token positions"""
+        query = update.callback_query
+        await query.answer()
+        user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        
+        if not wallet_data:
+            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+            await query.edit_message_text(
+                "📊 <b>Positions</b>\n\n"
+                "No wallet connected. Import a wallet first to view positions.",
+                parse_mode='HTML',
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+            return
+        
+        try:
+            engine = SolanaCopyTradingEngine(self.db, context.bot, self.use_mainnet)
+            portfolio = await engine.solana_service.get_portfolio_value(wallet_data.wallet_pubkey)
+            
+            positions_text = f"""📊 <b>Your Positions</b>
+
+💼 Wallet: <code>{wallet_data.wallet_pubkey[:8]}...{wallet_data.wallet_pubkey[-8:]}</code>
+
+💎 SOL: <b>{portfolio['sol_balance']:.4f}</b> (${portfolio['sol_usd']:.2f})
+💰 Total Portfolio: <b>${portfolio['total_portfolio_usd']:.2f}</b>
+
+<i>Token positions will be displayed here when available.</i>
+"""
+        except Exception as e:
+            positions_text = f"📊 <b>Positions</b>\n\nError loading positions: {str(e)}"
+        
+        keyboard = [
+            [InlineKeyboardButton("🔄 Refresh", callback_data="positions")],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        await query.edit_message_text(positions_text, parse_mode='HTML', reply_markup=InlineKeyboardMarkup(keyboard))
+
+    async def show_settings(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Show settings menu"""
+        query = update.callback_query
+        await query.answer()
+        user_id = update.effective_user.id
+        
+        user = self.db.get_user(user_id)
+        wallet = self.db.get_wallet(user_id)
+        network = "MAINNET" if self.use_mainnet else "DEVNET"
+        
+        wallet_status = "Connected" if wallet else "Not Connected"
+        wallet_addr = f"{wallet.wallet_pubkey[:8]}...{wallet.wallet_pubkey[-8:]}" if wallet else "None"
+        
+        settings_text = f"""⚙️ <b>Settings</b>
+
+👤 <b>User ID:</b> {user_id}
+💼 <b>Wallet:</b> {wallet_status}
+📍 <b>Address:</b> <code>{wallet_addr}</code>
+🌐 <b>Network:</b> {network}
+
+<b>Copy Trade Settings:</b>
+📊 Default Slippage: 1.0%
+⛽ Default Gas: 0.001 SOL
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        await query.edit_message_text(settings_text, parse_mode='HTML', reply_markup=InlineKeyboardMarkup(keyboard))
 
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         help_text = """
