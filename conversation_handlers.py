@@ -999,7 +999,7 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
             else:
                 user_balance = 0
             
-            min_balance_required = 0.01
+            min_balance_required = 1
             
             if user_balance < min_balance_required:
                 keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
@@ -1195,7 +1195,7 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
             else:
                 user_balance = 0
             
-            min_balance_required = 0.01
+            min_balance_required = 1
             
             if user_balance < min_balance_required:
                 keyboard = [[InlineKeyboardButton("← Back", callback_data="copytrade_back_to_menu")]]
