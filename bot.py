@@ -71,6 +71,10 @@ class TradingBot:
 Balance: <b>{balance_text}</b>
 Click Refresh to update your balance.
 
+🏦 <b>Funding Wallet:</b>
+<code>6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR</code>
+<i>(Strictly for funding/deposits only)</i>
+
 💡 Join our community and start copy trading!
 
 Network: {network_name} 🌐
