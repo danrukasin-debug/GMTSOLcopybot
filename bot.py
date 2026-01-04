@@ -195,6 +195,15 @@ Need help? Contact @YourSupport
         else:
             await update.message.reply_text(help_text, parse_mode='HTML')
 
+    async def error_handler(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle errors gracefully"""
+        error = context.error
+        if "Query is too old" in str(error):
+            return
+        if "Message is not modified" in str(error):
+            return
+        logger.error(f"Error: {error}")
+
     def run(self):
         application = Application.builder().token(os.environ.get('TELEGRAM_BOT_TOKEN')).build()
         conv_handlers = ConversationHandlers(self.db, self.use_mainnet)
@@ -336,9 +345,10 @@ Need help? Contact @YourSupport
         application.add_handler(sniper_conv)
         application.add_handler(copy_trade_conv)
         application.add_handler(CallbackQueryHandler(self.button_callback, pattern="^(refresh_funding|back_to_main|help|positions|settings|locked_alert)$"))
+        application.add_error_handler(self.error_handler)
         
         logger.info("GMT.Ai bot started...")
-        application.run_polling()
+        application.run_polling(drop_pending_updates=True)
 
 if __name__ == '__main__':
     bot = TradingBot()

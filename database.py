@@ -126,6 +126,23 @@ class LimitOrder(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     filled_at = Column(DateTime)
 
+class CopyTrade(Base):
+    __tablename__ = 'copy_trades'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(String, nullable=False)
+    wallet_address = Column(String, nullable=False)
+    tag = Column(String, default="Trader")
+    buy_pct = Column(Float, default=10.0)
+    buy_gas = Column(Float, default=0.0015)
+    sell_gas = Column(Float, default=0.0015)
+    slippage = Column(Float, default=15.0)
+    copy_sells = Column(Boolean, default=True)
+    auto_sell = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 class TradeLog(Base):
     __tablename__ = 'trade_logs'
     
@@ -398,6 +415,72 @@ class Database:
             leader_id=leader_id,
             is_active=True
         ).all()
+    
+    def get_copy_trades(self, telegram_id: str):
+        """Get all copy trades for a user"""
+        return self.session.query(CopyTrade).filter_by(
+            telegram_id=str(telegram_id)
+        ).all()
+    
+    def get_active_copy_trades(self, telegram_id: str):
+        """Get active copy trades for a user"""
+        return self.session.query(CopyTrade).filter_by(
+            telegram_id=str(telegram_id),
+            is_active=True
+        ).all()
+    
+    def add_copy_trade(self, telegram_id: str, wallet_address: str, tag: str = "Trader",
+                       buy_pct: float = 10.0, buy_gas: float = 0.0015, sell_gas: float = 0.0015,
+                       slippage: float = 15.0, copy_sells: bool = True, auto_sell: bool = False):
+        """Add a new copy trade"""
+        copy_trade = CopyTrade(
+            telegram_id=str(telegram_id),
+            wallet_address=wallet_address,
+            tag=tag,
+            buy_pct=buy_pct,
+            buy_gas=buy_gas,
+            sell_gas=sell_gas,
+            slippage=slippage,
+            copy_sells=copy_sells,
+            auto_sell=auto_sell,
+            is_active=True
+        )
+        self.session.add(copy_trade)
+        self.session.commit()
+        return copy_trade
+    
+    def update_copy_trade(self, copy_trade_id: int, **kwargs):
+        """Update a copy trade"""
+        copy_trade = self.session.query(CopyTrade).filter_by(id=copy_trade_id).first()
+        if copy_trade:
+            for key, value in kwargs.items():
+                if hasattr(copy_trade, key):
+                    setattr(copy_trade, key, value)
+            self.session.commit()
+        return copy_trade
+    
+    def delete_copy_trade(self, copy_trade_id: int):
+        """Delete a copy trade"""
+        copy_trade = self.session.query(CopyTrade).filter_by(id=copy_trade_id).first()
+        if copy_trade:
+            self.session.delete(copy_trade)
+            self.session.commit()
+            return True
+        return False
+    
+    def pause_all_copy_trades(self, telegram_id: str):
+        """Pause all copy trades for a user"""
+        self.session.query(CopyTrade).filter_by(
+            telegram_id=str(telegram_id)
+        ).update({'is_active': False})
+        self.session.commit()
+    
+    def resume_all_copy_trades(self, telegram_id: str):
+        """Resume all copy trades for a user"""
+        self.session.query(CopyTrade).filter_by(
+            telegram_id=str(telegram_id)
+        ).update({'is_active': True})
+        self.session.commit()
     
     def close(self):
         self.session.close()

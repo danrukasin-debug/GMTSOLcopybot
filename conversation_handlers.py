@@ -834,7 +834,10 @@ class ConversationHandlers:
     async def copy_trade_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Show copy trade menu with existing copy trades"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         user_id = update.effective_user.id
         
         wallet_data = self.db.get_wallet(user_id)
@@ -845,7 +848,10 @@ class ConversationHandlers:
             wallet_display = "Not connected"
             wallet_short = "None"
         
-        copy_trades = context.user_data.get('saved_copy_trades', [])
+        db_trades = self.db.get_copy_trades(user_id)
+        copy_trades = [{'id': t.id, 'wallet': t.wallet_address, 'tag': t.tag, 'active': t.is_active,
+                        'buy_pct': t.buy_pct, 'buy_gas': t.buy_gas, 'sell_gas': t.sell_gas,
+                        'slippage': t.slippage, 'copy_sells': t.copy_sells, 'auto_sell': t.auto_sell} for t in db_trades]
         
         copy_trades_text = ""
         buttons = []
@@ -896,7 +902,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
         else:
             wallet_display = "Not connected"
         
-        copy_trades = context.user_data.get('saved_copy_trades', [])
+        db_trades = self.db.get_copy_trades(user_id)
+        copy_trades = [{'id': t.id, 'wallet': t.wallet_address, 'tag': t.tag, 'active': t.is_active,
+                        'buy_pct': t.buy_pct, 'buy_gas': t.buy_gas, 'sell_gas': t.sell_gas,
+                        'slippage': t.slippage, 'copy_sells': t.copy_sells, 'auto_sell': t.auto_sell} for t in db_trades]
         
         copy_trades_text = ""
         buttons = []
@@ -938,7 +947,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_new(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Start adding a new copy trade wallet"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         
         await query.edit_message_text(
             "🔄 <b>Add Copy Trade Wallet</b>\n\n"
@@ -1043,7 +1055,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_tag(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for tag input"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'tag'
         
         await query.edit_message_text("Enter a name/tag for this trader:")
@@ -1052,7 +1067,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_buy_pct(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for buy percentage"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'buy_pct'
         
         await query.edit_message_text("Enter buy percentage (1-100):")
@@ -1061,7 +1079,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_buy_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for buy gas"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'buy_gas'
         
         await query.edit_message_text("Enter buy gas in SOL (e.g., 0.001):")
@@ -1070,7 +1091,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_sell_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for sell gas"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'sell_gas'
         
         await query.edit_message_text("Enter sell gas in SOL (e.g., 0.001):")
@@ -1079,7 +1103,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_slippage(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for slippage"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'slippage'
         
         await query.edit_message_text("Enter slippage percentage (e.g., 1.0):")
@@ -1088,7 +1115,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_toggle_sells(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Toggle copy sells"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         
         context.user_data['copytrade_copy_sells'] = not context.user_data.get('copytrade_copy_sells', True)
         return await self._show_copytrade_config(update, context)
@@ -1096,7 +1126,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_toggle_auto_sell(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Toggle auto sell"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         
         context.user_data['copytrade_auto_sell'] = not context.user_data.get('copytrade_auto_sell', False)
         return await self._show_copytrade_config(update, context)
@@ -1141,12 +1174,18 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_save(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Save copy trade configuration"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         user_id = update.effective_user.id
         
         wallet = context.user_data.get('copytrade_wallet', '')
         if not wallet or wallet == '—':
-            await query.answer("Please set a target wallet first", show_alert=True)
+            try:
+                await query.answer("Please set a target wallet first", show_alert=True)
+            except Exception:
+                pass
             return COPYTRADE_CONFIG
         
         try:
@@ -1180,6 +1219,8 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
             logger.error(f"Error checking balance on save: {e}")
         
         tag = context.user_data.get('copytrade_tag', '—')
+        if tag == '—':
+            tag = "Trader"
         buy_pct = context.user_data.get('copytrade_buy_pct', 10)
         buy_gas = context.user_data.get('copytrade_buy_gas', 0.0015)
         sell_gas = context.user_data.get('copytrade_sell_gas', 0.0015)
@@ -1187,37 +1228,42 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
         copy_sells = context.user_data.get('copytrade_copy_sells', True)
         auto_sell = context.user_data.get('copytrade_auto_sell', False)
         
-        new_trade = {
-            'wallet': wallet,
-            'tag': tag if tag != '—' else f"Trader",
-            'buy_pct': buy_pct,
-            'buy_gas': buy_gas,
-            'sell_gas': sell_gas,
-            'slippage': slippage,
-            'copy_sells': copy_sells,
-            'auto_sell': auto_sell,
-            'active': True
-        }
+        editing_id = context.user_data.get('copytrade_editing_id')
         
-        saved_trades = context.user_data.get('saved_copy_trades', [])
-        editing_idx = context.user_data.get('copytrade_editing_idx')
-        
-        if editing_idx is not None and editing_idx < len(saved_trades):
-            saved_trades[editing_idx] = new_trade
+        if editing_id:
+            self.db.update_copy_trade(
+                editing_id,
+                wallet_address=wallet,
+                tag=tag,
+                buy_pct=buy_pct,
+                buy_gas=buy_gas,
+                sell_gas=sell_gas,
+                slippage=slippage,
+                copy_sells=copy_sells,
+                auto_sell=auto_sell
+            )
         else:
-            saved_trades.append(new_trade)
-        
-        context.user_data['saved_copy_trades'] = saved_trades
+            self.db.add_copy_trade(
+                telegram_id=str(user_id),
+                wallet_address=wallet,
+                tag=tag,
+                buy_pct=buy_pct,
+                buy_gas=buy_gas,
+                sell_gas=sell_gas,
+                slippage=slippage,
+                copy_sells=copy_sells,
+                auto_sell=auto_sell
+            )
         
         context.user_data.pop('copytrade_wallet', None)
         context.user_data.pop('copytrade_tag', None)
-        context.user_data.pop('copytrade_editing_idx', None)
+        context.user_data.pop('copytrade_editing_id', None)
         
         keyboard = [[InlineKeyboardButton("← Back to Copy Trade", callback_data="copytrade_back_to_menu")]]
         
         await query.edit_message_text(
             f"✅ <b>Copy Trade Added!</b>\n\n"
-            f"🏷 Tag: {new_trade['tag']}\n"
+            f"🏷 Tag: {tag}\n"
             f"📍 Wallet: <code>{wallet[:20]}...</code>\n"
             f"💰 Buy %: {buy_pct}%\n"
             f"⛽ Gas: {buy_gas}/{sell_gas} SOL\n"
@@ -1232,7 +1278,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_cancel(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Cancel copy trade setup"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         
         await query.edit_message_text("❌ Copy trade cancelled.")
         context.user_data.clear()
@@ -1247,46 +1296,52 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_pause_all(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Pause all copy trades"""
         query = update.callback_query
-        await query.answer("All copy trades paused")
+        try:
+            await query.answer("All copy trades paused")
+        except Exception:
+            pass
+        user_id = update.effective_user.id
         
-        copy_trades = context.user_data.get('saved_copy_trades', [])
-        for trade in copy_trades:
-            trade['active'] = False
-        context.user_data['saved_copy_trades'] = copy_trades
+        self.db.pause_all_copy_trades(str(user_id))
         
         return await self.copy_trade_menu(update, context)
 
     async def copytrade_resume_all(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Resume all copy trades"""
         query = update.callback_query
-        await query.answer("All copy trades resumed")
+        try:
+            await query.answer("All copy trades resumed")
+        except Exception:
+            pass
+        user_id = update.effective_user.id
         
-        copy_trades = context.user_data.get('saved_copy_trades', [])
-        for trade in copy_trades:
-            trade['active'] = True
-        context.user_data['saved_copy_trades'] = copy_trades
+        self.db.resume_all_copy_trades(str(user_id))
         
         return await self.copy_trade_menu(update, context)
 
     async def copytrade_view(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """View/edit an existing copy trade"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
+        user_id = update.effective_user.id
         
         idx = int(query.data.split('_')[-1])
-        copy_trades = context.user_data.get('saved_copy_trades', [])
+        db_trades = self.db.get_copy_trades(user_id)
         
-        if idx < len(copy_trades):
-            trade = copy_trades[idx]
-            context.user_data['copytrade_editing_idx'] = idx
-            context.user_data['copytrade_wallet'] = trade.get('wallet', '')
-            context.user_data['copytrade_tag'] = trade.get('tag', '—')
-            context.user_data['copytrade_buy_pct'] = trade.get('buy_pct', 10)
-            context.user_data['copytrade_buy_gas'] = trade.get('buy_gas', 0.0015)
-            context.user_data['copytrade_sell_gas'] = trade.get('sell_gas', 0.0015)
-            context.user_data['copytrade_slippage'] = trade.get('slippage', 15)
-            context.user_data['copytrade_copy_sells'] = trade.get('copy_sells', True)
-            context.user_data['copytrade_auto_sell'] = trade.get('auto_sell', False)
+        if idx < len(db_trades):
+            trade = db_trades[idx]
+            context.user_data['copytrade_editing_id'] = trade.id
+            context.user_data['copytrade_wallet'] = trade.wallet_address
+            context.user_data['copytrade_tag'] = trade.tag or '—'
+            context.user_data['copytrade_buy_pct'] = trade.buy_pct
+            context.user_data['copytrade_buy_gas'] = trade.buy_gas
+            context.user_data['copytrade_sell_gas'] = trade.sell_gas
+            context.user_data['copytrade_slippage'] = trade.slippage
+            context.user_data['copytrade_copy_sells'] = trade.copy_sells
+            context.user_data['copytrade_auto_sell'] = trade.auto_sell
             
             return await self._show_copytrade_config(update, context)
         
@@ -1295,7 +1350,10 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Ask for wallet input"""
         query = update.callback_query
-        await query.answer()
+        try:
+            await query.answer()
+        except Exception:
+            pass
         context.user_data['copytrade_editing'] = 'wallet'
         
         await query.edit_message_text("Enter the target wallet address to copy:")
@@ -1304,5 +1362,8 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
     async def copytrade_config_advanced(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Toggle advanced features visibility (no-op for now)"""
         query = update.callback_query
-        await query.answer("Advanced features shown below")
+        try:
+            await query.answer("Advanced features shown below")
+        except Exception:
+            pass
         return COPYTRADE_CONFIG

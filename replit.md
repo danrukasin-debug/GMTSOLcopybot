@@ -57,6 +57,9 @@ GMT.Ai is a Telegram-based copy trading bot for Solana blockchain. Users can gen
 - Positions - Portfolio view with SOL balance and USD values
 - Settings - User info, wallet status, network, and default preferences
 - **Copy Trade SOL Balance Check** - Users are shown "Your SOL balance is too low to copy this wallet" if their balance is insufficient
+- **Database Persistence** - Copy trades now stored in PostgreSQL (survives bot restarts)
+- **Global Error Handler** - Gracefully handles callback query timeouts and message errors
+- **24/7 Ready** - Configured for Reserved VM deployment for continuous operation
 
 **🚧 Coming Soon:**
 - Watchlist with live price tracking
