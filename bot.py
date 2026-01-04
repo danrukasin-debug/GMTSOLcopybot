@@ -41,32 +41,17 @@ class TradingBot:
         
         await self.show_dashboard(update, context)
 
-    async def check_funding_balance(self, context):
-        """Check if the funding wallet has sufficient funds (SOL > 0)"""
-        funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
-        try:
-            engine = SolanaCopyTradingEngine(self.db, context.bot, self.use_mainnet)
-            portfolio = await engine.solana_service.get_portfolio_value(funding_wallet_pubkey)
-            return portfolio['sol_balance'] > 0
-        except Exception as e:
-            logger.error(f"Error checking funding balance: {e}")
-            return False
-
     async def show_dashboard(self, update, context):
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
         
-        has_funds = False
         try:
             engine = SolanaCopyTradingEngine(self.db, context.bot, self.use_mainnet)
             portfolio = await engine.solana_service.get_portfolio_value(funding_wallet_pubkey)
-            has_funds = portfolio['sol_balance'] > 0
             funding_display_text = f"💎 SOL: <b>{portfolio['sol_balance']:.4f}</b> (${portfolio['sol_usd']:.2f})\n"
             funding_display_text += f"💰 Total Value: <b>${portfolio['total_portfolio_usd']:.2f}</b>"
         except:
             funding_display_text = "Error loading live data"
-
-        lock_status = "" if has_funds else "\n\n⚠️ <b>Features Locked:</b> Funding wallet has insufficient SOL."
 
         welcome_message = f"""
 🤖 <b>GMT.Ai - Solana Trading Bot</b>
@@ -76,26 +61,26 @@ class TradingBot:
 {funding_display_text}
 <i>(Live on-chain tracking • Deposits only)</i>
 
-💡 Join our community and start copy trading!{lock_status}
+💡 Join our community and start copy trading!
 
 Network: {network_name} 🌐
 """
         keyboard = [
             [InlineKeyboardButton("🔄 Refresh Funding Wallet", callback_data="refresh_funding")],
             [
-                InlineKeyboardButton("🟢 Buy" if has_funds else "🔒 Buy (Locked)", callback_data="buy" if has_funds else "locked_alert"),
-                InlineKeyboardButton("🔴 Sell" if has_funds else "🔒 Sell (Locked)", callback_data="sell" if has_funds else "locked_alert")
+                InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                InlineKeyboardButton("🔴 Sell", callback_data="sell")
             ],
             [
-                InlineKeyboardButton("📊 Positions" if has_funds else "🔒 Positions (Locked)", callback_data="positions" if has_funds else "locked_alert"),
-                InlineKeyboardButton("📝 Limit Orders" if has_funds else "🔒 Limit Orders (Locked)", callback_data="limit_orders" if has_funds else "locked_alert")
+                InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
             ],
             [
-                InlineKeyboardButton("💹 DCA Orders" if has_funds else "🔒 DCA Orders (Locked)", callback_data="dca_orders" if has_funds else "locked_alert"),
-                InlineKeyboardButton("🔄 Copy Trade" if has_funds else "🔒 Copy Trade (Locked)", callback_data="copy_trade" if has_funds else "locked_alert")
+                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
             ],
             [
-                InlineKeyboardButton("🎯 Sniper" if has_funds else "🔒 Sniper (Locked)", callback_data="sniper" if has_funds else "locked_alert"),
+                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
             ],
             [InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")],
@@ -116,7 +101,7 @@ Network: {network_name} 🌐
 
     async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
         query = update.callback_query
-        if query.data == "refresh_funding" or query.data == "back_to_main":
+        if query.data in ["refresh_funding", "back_to_main"]:
             await self.refresh_funding(update, context)
         elif query.data == "help":
             await self.help_command(update, context)
@@ -174,7 +159,10 @@ Need help? Contact @YourSupport
         withdraw_conv = ConversationHandler(
             entry_points=[CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$")],
             states={
-                WITHDRAW_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)],
+                WITHDRAW_TOKEN: [
+                    CallbackQueryHandler(conv_handlers.withdraw_token, pattern="^withdraw_token_"),
+                    MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)
+                ],
                 WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_amount)],
                 WITHDRAW_ADDRESS: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_address)],
                 WITHDRAW_CONFIRM: [CallbackQueryHandler(conv_handlers.withdraw_confirm, pattern="^withdraw_confirm_")]
