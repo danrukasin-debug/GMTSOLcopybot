@@ -85,44 +85,28 @@ class TradingBot:
             funding_balance_text = "0 SOL ($0.00)"
 
         welcome_message = f"""
-🤖 <b>GMT.Ai - Solana Trading Bot</b>
+🌸 <b>Daisy Bot - Portfolio Viewer</b>
 
+💰 <b>Total Portfolio Overview</b>
 Balance: <b>{balance_text}</b>
-Click Refresh to update your balance.
+Click Refresh to update live data.
 
 🏦 <b>Funding Wallet:</b>
 <code>{funding_wallet_pubkey}</code>
-Balance: <b>{funding_balance_text}</b>
-<i>(Strictly for funding/deposits only)</i>
+SOL Balance: <b>{funding_balance_text}</b>
 
-💡 Join our community and start copy trading!
+📋 <b>Token Balances:</b>
+<i>Fetching token data...</i>
 
-Network: {network_name} 🌐
+🌐 Network: {network_name}
 """
         
         keyboard = [
             [
-                InlineKeyboardButton("🟢 Buy", callback_data="buy"),
-                InlineKeyboardButton("🔴 Sell", callback_data="sell")
-            ],
-            [
-                InlineKeyboardButton("📊 Positions", callback_data="positions"),
-                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
-            ],
-            [
-                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
-                InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
-            ],
-            [
-                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
-                InlineKeyboardButton("⚙️ Settings", callback_data="settings")
-            ],
-            [
-                InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
-            ],
-            [
-                InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
                 InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+            ],
+            [
+                InlineKeyboardButton("📊 Detailed Positions", callback_data="positions")
             ],
             [
                 InlineKeyboardButton("❓ Help", callback_data="help")
@@ -1235,166 +1219,8 @@ def create_application():
     application.add_handler(CommandHandler("pause", bot.pause))
     application.add_handler(CommandHandler("resume", bot.resume))
     
-    # Buy conversation handler
-    buy_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("buy", conv_handlers.buy_start),
-            CallbackQueryHandler(conv_handlers.buy_start, pattern="^buy$")
-        ],
-        states={
-            BUY_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_from_token)],
-            BUY_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_to_token)],
-            BUY_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_amount)],
-            BUY_CONFIRM: [CallbackQueryHandler(conv_handlers.buy_confirm, pattern="^buy_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(buy_conv)
-    
-    # Sell conversation handler
-    sell_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("sell", conv_handlers.sell_start),
-            CallbackQueryHandler(conv_handlers.sell_start, pattern="^sell$")
-        ],
-        states={
-            SELL_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_from_token)],
-            SELL_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_to_token)],
-            SELL_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_amount)],
-            SELL_CONFIRM: [CallbackQueryHandler(conv_handlers.sell_confirm, pattern="^sell_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(sell_conv)
-    
-    # Withdraw conversation handler
-    withdraw_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("withdraw", conv_handlers.withdraw_start),
-            CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$")
-        ],
-        states={
-            WITHDRAW_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_token)],
-            WITHDRAW_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_amount)],
-            WITHDRAW_ADDRESS: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.withdraw_address)],
-            WITHDRAW_CONFIRM: [CallbackQueryHandler(conv_handlers.withdraw_confirm, pattern="^withdraw_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(withdraw_conv)
-    
-    # Limit orders conversation handler
-    limit_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("limit_orders", conv_handlers.limit_orders_start),
-            CallbackQueryHandler(conv_handlers.limit_orders_start, pattern="^limit_orders$")
-        ],
-        states={
-            LIMIT_TYPE: [CallbackQueryHandler(conv_handlers.limit_type, pattern="^limit_(buy|sell)$")],
-            LIMIT_FROM: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_from)],
-            LIMIT_TO: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_to)],
-            LIMIT_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_amount)],
-            LIMIT_PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_price)],
-            LIMIT_CONFIRM: [CallbackQueryHandler(conv_handlers.limit_confirm, pattern="^limit_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(limit_conv)
-    
-    # DCA conversation handler
-    dca_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("dca_orders", conv_handlers.dca_start),
-            CallbackQueryHandler(conv_handlers.dca_start, pattern="^dca_orders$")
-        ],
-        states={
-            DCA_TOKEN_PAIR: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_token_pair)],
-            DCA_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_amount)],
-            DCA_INTERVAL: [CallbackQueryHandler(conv_handlers.dca_interval, pattern="^dca_(6h|12h|24h)$")],
-            DCA_DURATION: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_duration)],
-            DCA_CONFIRM: [CallbackQueryHandler(conv_handlers.dca_confirm, pattern="^dca_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(dca_conv)
-    
-    # Sniper conversation handler
-    sniper_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("sniper", conv_handlers.sniper_start),
-            CallbackQueryHandler(conv_handlers.sniper_start, pattern="^sniper$")
-        ],
-        states={
-            SNIPER_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_token)],
-            SNIPER_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_amount)],
-            SNIPER_CONFIRM: [CallbackQueryHandler(conv_handlers.sniper_confirm, pattern="^sniper_confirm_")]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(sniper_conv)
-    
-    # Watchlist conversation handler
-    watchlist_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("watchlist", conv_handlers.watchlist_start),
-            CallbackQueryHandler(conv_handlers.watchlist_start, pattern="^watchlist$")
-        ],
-        states={
-            WATCHLIST_ACTION: [CallbackQueryHandler(conv_handlers.watchlist_action, pattern="^watchlist_(add|remove|view)$")],
-            WATCHLIST_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.watchlist_token)]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(watchlist_conv)
-    
-    # Copy trade conversation handler
-    copytrade_conv = ConversationHandler(
-        entry_points=[
-            CallbackQueryHandler(conv_handlers.copytrade_new_start, pattern="^copytrade_new$")
-        ],
-        states={
-            COPYTRADE_WALLET: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_wallet)],
-            COPYTRADE_CONFIG: [
-                CallbackQueryHandler(conv_handlers.copytrade_config_tag, pattern="^config_tag$"),
-                CallbackQueryHandler(conv_handlers.copytrade_config_buy_pct, pattern="^config_buy_pct$"),
-                CallbackQueryHandler(conv_handlers.copytrade_config_buy_gas, pattern="^config_buy_gas$"),
-                CallbackQueryHandler(conv_handlers.copytrade_config_sell_gas, pattern="^config_sell_gas$"),
-                CallbackQueryHandler(conv_handlers.copytrade_config_slippage, pattern="^config_slippage$"),
-                CallbackQueryHandler(conv_handlers.copytrade_config_advanced, pattern="^config_advanced$"),
-                CallbackQueryHandler(conv_handlers.copytrade_toggle_sells, pattern="^config_copy_sells$"),
-                CallbackQueryHandler(conv_handlers.copytrade_toggle_auto_sell, pattern="^config_auto_sell$"),
-                CallbackQueryHandler(conv_handlers.copytrade_save, pattern="^copytrade_save$"),
-                CallbackQueryHandler(conv_handlers.copytrade_cancel, pattern="^copytrade_cancel$")
-            ],
-            COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_handle_input)]
-        },
-        fallbacks=[CommandHandler("cancel", conv_handlers.cancel)]
-    )
-    application.add_handler(copytrade_conv)
-    
-    # Simple command handlers
-    application.add_handler(CommandHandler("positions", conv_handlers.positions))
-    application.add_handler(CommandHandler("rewards", conv_handlers.rewards))
-    application.add_handler(CommandHandler("settings", conv_handlers.settings))
-    application.add_handler(CommandHandler("copy_trade", conv_handlers.copy_trade_menu))
-    application.add_handler(CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$"))
+    # Help command
     application.add_handler(CommandHandler("help", bot.help_command))
-    
-    # Legacy handlers
-    application.add_handler(CommandHandler("limit_order", bot.limit_order))
-    application.add_handler(CommandHandler("dca_setup", bot.dca_setup))
-    application.add_handler(CommandHandler("sniper_setup", bot.sniper_setup))
-    
-    # Leader commands
-    application.add_handler(CommandHandler("leaders", bot.leaders))
-    application.add_handler(CommandHandler("follow", bot.follow))
-    application.add_handler(CommandHandler("unfollow", bot.unfollow))
-    application.add_handler(CommandHandler("my_leaders", bot.my_leaders))
-    
-    # Admin commands
-    application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
-    application.add_handler(CommandHandler("admin_stats", bot.admin_stats))
-    application.add_handler(CommandHandler("add_leader", bot.admin_add_leader))
     
     # Button callback handler (must be last)
     application.add_handler(CallbackQueryHandler(bot.button_callback))
