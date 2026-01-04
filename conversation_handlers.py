@@ -39,13 +39,13 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text(
-                "❌ No wallet found.\n\n"
-                "Use /generate_wallet or /link_wallet first to create your wallet."
-            )
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text(
+        #         "❌ No wallet found.\n\n"
+        #         "Use /generate_wallet or /link_wallet first to create your wallet."
+        #     )
+        #     return ConversationHandler.END
         
         await message.reply_text(
             "🟢 <b>Buy Tokens</b>\n\n"
@@ -174,13 +174,13 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text(
-                "❌ No wallet found.\n\n"
-                "Use /generate_wallet or /link_wallet first to create your wallet."
-            )
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text(
+        #         "❌ No wallet found.\n\n"
+        #         "Use /generate_wallet or /link_wallet first to create your wallet."
+        #     )
+        #     return ConversationHandler.END
         
         await message.reply_text(
             "🔴 <b>Sell Tokens</b>\n\n"
@@ -309,13 +309,13 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text(
-                "❌ No wallet found.\n\n"
-                "Use /generate_wallet or /link_wallet first."
-            )
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text(
+        #         "❌ No wallet found.\n\n"
+        #         "Use /generate_wallet or /link_wallet first."
+        #     )
+        #     return ConversationHandler.END
         
         await message.reply_text(
             "💰 <b>Withdraw Tokens</b>\n\n"
@@ -409,10 +409,10 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+        #     return ConversationHandler.END
         
         keyboard = [
             [InlineKeyboardButton("📈 Limit Buy", callback_data="limit_buy")],
@@ -537,10 +537,10 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+        #     return ConversationHandler.END
         
         await message.reply_text(
             "💹 <b>DCA Setup</b>\n\n"
@@ -666,10 +666,10 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
-            return ConversationHandler.END
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await message.reply_text("❌ No wallet found.\n\nUse /generate_wallet or /link_wallet first.")
+        #     return ConversationHandler.END
         
         await message.reply_text(
             "🎯 <b>Sniper Bot</b>\n\n"

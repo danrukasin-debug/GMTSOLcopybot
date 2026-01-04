@@ -252,13 +252,13 @@ Network: {network_name} 🌐
     async def balance(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await update.message.reply_text(
-                "❌ No wallet linked.\n\n"
-                "Use /link_wallet or /generate_wallet first."
-            )
-            return
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await update.message.reply_text(
+        #         "❌ No wallet linked.\n\n"
+        #         "Use /link_wallet or /generate_wallet first."
+        #     )
+        #     return
         
         await update.message.reply_text("🔄 Fetching balance...")
         
@@ -464,14 +464,14 @@ Network: {network_name} 🌐
         """Buy tokens via Jupiter DEX"""
         user_id = update.effective_user.id
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await update.message.reply_text(
-                "❌ No wallet found.\n\n"
-                "Use /generate_wallet or /link_wallet first to create your wallet.",
-                parse_mode='HTML'
-            )
-            return
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await update.message.reply_text(
+        #         "❌ No wallet found.\n\n"
+        #         "Use /generate_wallet or /link_wallet first to create your wallet.",
+        #         parse_mode='HTML'
+        #     )
+        #     return
         
         if len(context.args) < 3:
             await update.message.reply_text(
@@ -528,14 +528,14 @@ Network: {network_name} 🌐
         """Sell tokens via Jupiter DEX"""
         user_id = update.effective_user.id
         
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            await update.message.reply_text(
-                "❌ No wallet found.\n\n"
-                "Use /generate_wallet or /link_wallet first to create your wallet.",
-                parse_mode='HTML'
-            )
-            return
+        # wallet_data = self.db.get_wallet(user_id)
+        # if not wallet_data:
+        #     await update.message.reply_text(
+        #         "❌ No wallet found.\n\n"
+        #         "Use /generate_wallet or /link_wallet first to create your wallet.",
+        #         parse_mode='HTML'
+        #     )
+        #     return
         
         if len(context.args) < 3:
             await update.message.reply_text(
