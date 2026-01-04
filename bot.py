@@ -107,6 +107,8 @@ Network: {network_name} 🌐
             await self.help_command(update, context)
         elif query.data == "positions":
             await self.show_positions(update, context)
+        elif query.data == "copy_trade":
+            await conv_handlers.copy_trade_menu(update, context)
         elif query.data == "settings":
             await self.show_settings(update, context)
 
