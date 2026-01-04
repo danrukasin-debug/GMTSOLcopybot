@@ -309,13 +309,12 @@ class ConversationHandlers:
         else:
             message = update.message
         
-        # wallet_data = self.db.get_wallet(user_id)
-        # if not wallet_data:
-        #     await message.reply_text(
-        #         "❌ No wallet found.\n\n"
-        #         "Use /generate_wallet or /link_wallet first."
-        #     )
-        #     return ConversationHandler.END
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            await message.reply_text(
+                "⚠️ Please connect your wallet before withdrawing funds."
+            )
+            return ConversationHandler.END
         
         await message.reply_text(
             "💰 <b>Withdraw Tokens</b>\n\n"
