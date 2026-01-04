@@ -947,8 +947,7 @@ Network: {network_name} 🌐
                     InlineKeyboardButton("⚙️ Settings", callback_data="settings")
                 ],
                 [
-                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
-                    InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw")
                 ],
                 [
                     InlineKeyboardButton("❓ Help", callback_data="help")
@@ -1222,8 +1221,7 @@ Network: {network_name} 🌐
                     InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
                 ],
                 [
-                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
-                    InlineKeyboardButton("🔄 Refresh", callback_data="refresh")
+                    InlineKeyboardButton("💰 Withdraw", callback_data="withdraw")
                 ],
                 [
                     InlineKeyboardButton("❓ Help", callback_data="help")
