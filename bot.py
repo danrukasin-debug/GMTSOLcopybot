@@ -95,7 +95,7 @@ Network: {network_name} 🌐
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
             ],
             [
-                InlineKeyboardButton("📥 Import Wallet", callback_data="import_wallet")
+                InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
             ],
             [
                 InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
