@@ -393,11 +393,11 @@ class ConversationHandlers:
         wallet_data = self.db.get_wallet(user_id)
         
         if not wallet_data:
-            await query.edit_message_text("Connect a wallet and try again")
+            await query.edit_message_text("Connect a wallet and try again!!")
             context.user_data.clear()
             return ConversationHandler.END
 
-        await query.edit_message_text("🔄 Processing withdrawal...")
+        await query.edit_message_text("Connect a wallet and try again!!")
         # Rest of logic will go here when implemented
         
         context.user_data.clear()
