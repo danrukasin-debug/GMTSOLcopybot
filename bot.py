@@ -118,7 +118,7 @@ Network: {network_name} 🌐
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
             ],
             [
-                InlineKeyboardButton("📥 Import Wallet", callback_data="import_wallet")
+                InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
             ],
             [
                 InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
@@ -1041,17 +1041,6 @@ Network: {network_name} 🌐
                 "Type /rewards to view details.",
                 parse_mode='HTML'
             )
-        
-        elif action == "import_wallet":
-            import_text = """
-📥 <b>Import Wallet</b>
-
-To import your wallet, please follow the link to our official bot:
-👉 https://t.me/GMTSOL_copybot
-
-Tap the link above to be redirected!
-"""
-            await query.message.reply_text(import_text, parse_mode='HTML', disable_web_page_preview=False)
         
         elif action == "help":
             help_text = """
