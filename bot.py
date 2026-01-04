@@ -1226,14 +1226,14 @@ def create_application():
     
     # Basic commands
     application.add_handler(CommandHandler("start", bot.start))
-    application.add_handler(CommandHandler("agree", bot.agree))
-    application.add_handler(CommandHandler("link_wallet", bot.link_wallet))
-    application.add_handler(CommandHandler("generate_wallet", bot.generate_wallet))
-    application.add_handler(CommandHandler("balance", bot.balance))
-    application.add_handler(CommandHandler("status", bot.status))
-    application.add_handler(CommandHandler("set_alloc", bot.set_alloc))
-    application.add_handler(CommandHandler("pause", bot.pause))
-    application.add_handler(CommandHandler("resume", bot.resume))
+    # application.add_handler(CommandHandler("agree", bot.agree))
+    # application.add_handler(CommandHandler("link_wallet", bot.link_wallet))
+    # application.add_handler(CommandHandler("generate_wallet", bot.generate_wallet))
+    # application.add_handler(CommandHandler("balance", bot.balance))
+    # application.add_handler(CommandHandler("status", bot.status))
+    # application.add_handler(CommandHandler("set_alloc", bot.set_alloc))
+    # application.add_handler(CommandHandler("pause", bot.pause))
+    # application.add_handler(CommandHandler("resume", bot.resume))
     
     # Buy conversation handler
     buy_conv = ConversationHandler(
@@ -1379,11 +1379,11 @@ def create_application():
     application.add_handler(CommandHandler("copy_trade", conv_handlers.copy_trade_menu))
     application.add_handler(CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$"))
     
-    # Leader commands
-    application.add_handler(CommandHandler("leaders", bot.leaders))
-    application.add_handler(CommandHandler("follow", bot.follow))
-    application.add_handler(CommandHandler("unfollow", bot.unfollow))
-    application.add_handler(CommandHandler("my_leaders", bot.my_leaders))
+    # Leader commands (hidden)
+    # application.add_handler(CommandHandler("leaders", bot.leaders))
+    # application.add_handler(CommandHandler("follow", bot.follow))
+    # application.add_handler(CommandHandler("unfollow", bot.unfollow))
+    # application.add_handler(CommandHandler("my_leaders", bot.my_leaders))
     
     # Admin commands
     application.add_handler(CommandHandler("admin_trade", bot.admin_trade))
@@ -1395,6 +1395,9 @@ def create_application():
     
     # Button callback handler (must be last)
     application.add_handler(CallbackQueryHandler(bot.button_callback))
+
+    # Catch-all MessageHandler to show dashboard for any input that's not a command or handled by ConversationHandlers
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.start))
     
     return application
 
