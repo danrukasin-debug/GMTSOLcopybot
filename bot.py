@@ -97,7 +97,10 @@ Network: {network_name} 🌐
     async def refresh_funding(self, update, context):
         query = update.callback_query
         await query.answer("Refreshing balances...")
-        await self.show_dashboard(update, context)
+        try:
+            await self.show_dashboard(update, context)
+        except Exception as e:
+            pass
 
     async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
         query = update.callback_query
@@ -199,9 +202,12 @@ Need help? Contact @YourSupport
         application = Application.builder().token(os.environ.get('TELEGRAM_BOT_TOKEN')).build()
         conv_handlers = ConversationHandlers(self.db, self.use_mainnet)
         
-        # Setup conversation handlers
+        # Setup conversation handlers with both button and command entry points
         buy_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.buy_start, pattern="^buy$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.buy_start, pattern="^buy$"),
+                CommandHandler("buy", conv_handlers.buy_start_cmd)
+            ],
             states={
                 BUY_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_from_token)],
                 BUY_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.buy_to_token)],
@@ -213,7 +219,10 @@ Need help? Contact @YourSupport
         )
 
         sell_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.sell_start, pattern="^sell$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.sell_start, pattern="^sell$"),
+                CommandHandler("sell", conv_handlers.sell_start_cmd)
+            ],
             states={
                 SELL_FROM_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_from_token)],
                 SELL_TO_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sell_to_token)],
@@ -225,7 +234,10 @@ Need help? Contact @YourSupport
         )
 
         withdraw_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.withdraw_start, pattern="^withdraw$"),
+                CommandHandler("withdraw", conv_handlers.withdraw_start_cmd)
+            ],
             states={
                 WITHDRAW_TOKEN: [
                     CallbackQueryHandler(conv_handlers.withdraw_token, pattern="^withdraw_token_"),
@@ -240,7 +252,10 @@ Need help? Contact @YourSupport
         )
 
         limit_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.limit_orders_start, pattern="^limit_orders$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.limit_orders_start, pattern="^limit_orders$"),
+                CommandHandler("limit_orders", conv_handlers.limit_orders_start_cmd)
+            ],
             states={
                 LIMIT_TYPE: [CallbackQueryHandler(conv_handlers.limit_type, pattern="^limit_(buy|sell)$")],
                 LIMIT_FROM: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_from)],
@@ -254,7 +269,10 @@ Need help? Contact @YourSupport
         )
 
         dca_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.dca_start, pattern="^dca_orders$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.dca_start, pattern="^dca_orders$"),
+                CommandHandler("dca", conv_handlers.dca_start_cmd)
+            ],
             states={
                 DCA_TOKEN_PAIR: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_token_pair)],
                 DCA_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_amount)],
@@ -267,7 +285,10 @@ Need help? Contact @YourSupport
         )
 
         sniper_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.sniper_start, pattern="^sniper$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.sniper_start, pattern="^sniper$"),
+                CommandHandler("sniper", conv_handlers.sniper_start_cmd)
+            ],
             states={
                 SNIPER_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_token)],
                 SNIPER_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_amount)],
@@ -278,7 +299,10 @@ Need help? Contact @YourSupport
         )
 
         copy_trade_conv = ConversationHandler(
-            entry_points=[CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$")],
+            entry_points=[
+                CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$"),
+                CommandHandler("copy_trade", conv_handlers.copy_trade_menu_cmd)
+            ],
             states={
                 COPYTRADE_WALLET: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_wallet_input)],
                 COPYTRADE_CONFIG: [

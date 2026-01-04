@@ -28,30 +28,31 @@ class ConversationHandlers:
     
     # ========== BUY CONVERSATION ==========
     async def buy_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start buy conversation"""
-        user_id = update.effective_user.id
+        """Start buy conversation from button"""
+        query = update.callback_query
+        await query.answer()
+        if query.data == "back_to_main":
+            return ConversationHandler.END
         
-        # Handle both command and callback query
-        if update.callback_query:
-            query = update.callback_query
-            await query.answer()
-            if query.data == "back_to_main":
-                return ConversationHandler.END
-            message = query.message
-        else:
-            message = update.message
-        
-        keyboard = [
-            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
-        await message.reply_text(
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await query.message.reply_text(
             "🟢 <b>Buy Tokens</b>\n\n"
             "What token do you want to spend? (e.g., USDC, SOL)\n\n"
             "Type /cancel to abort.",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return BUY_FROM_TOKEN
+    
+    async def buy_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start buy conversation from /buy command"""
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await update.message.reply_text(
+            "🟢 <b>Buy Tokens</b>\n\n"
+            "What token do you want to spend? (e.g., USDC, SOL)\n\n"
+            "Type /cancel to abort.",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return BUY_FROM_TOKEN
     
@@ -163,30 +164,31 @@ class ConversationHandlers:
     
     # ========== SELL CONVERSATION ==========
     async def sell_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start sell conversation"""
-        user_id = update.effective_user.id
+        """Start sell conversation from button"""
+        query = update.callback_query
+        await query.answer()
+        if query.data == "back_to_main":
+            return ConversationHandler.END
         
-        # Handle both command and callback query
-        if update.callback_query:
-            query = update.callback_query
-            await query.answer()
-            if query.data == "back_to_main":
-                return ConversationHandler.END
-            message = query.message
-        else:
-            message = update.message
-        
-        keyboard = [
-            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
-        await message.reply_text(
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await query.message.reply_text(
             "🔴 <b>Sell Tokens</b>\n\n"
             "What token do you want to sell? (e.g., SOL, BONK)\n\n"
             "Type /cancel to abort.",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return SELL_FROM_TOKEN
+    
+    async def sell_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start sell conversation from /sell command"""
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await update.message.reply_text(
+            "🔴 <b>Sell Tokens</b>\n\n"
+            "What token do you want to sell? (e.g., SOL, BONK)\n\n"
+            "Type /cancel to abort.",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return SELL_FROM_TOKEN
     
