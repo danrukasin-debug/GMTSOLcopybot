@@ -1169,11 +1169,32 @@ Use the buttons for quick access!
             
             network_name = "MAINNET" if self.use_mainnet else "DEVNET"
             
+            funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
+            funding_balance_text = "0 SOL ($0.00)"
+            try:
+                engine = SolanaCopyTradingEngine(
+                    database=self.db,
+                    bot=context.bot,
+                    use_mainnet=self.use_mainnet
+                )
+                from solana_service import SolanaWallet
+                balance_data = await engine.solana.get_balance(funding_wallet_pubkey)
+                sol_price = await engine.jupiter.get_sol_price()
+                usd_val = balance_data * sol_price
+                funding_balance_text = f"{balance_data:.4f} SOL (${usd_val:.2f})"
+            except:
+                pass
+
             message = f"""
 🤖 <b>GMT.Ai - Solana Trading Bot</b>
 
 Balance: <b>{balance_text}</b>
 Click Refresh to update your balance.
+
+🏦 <b>Funding Wallet:</b>
+<code>{funding_wallet_pubkey}</code>
+Balance: <b>{funding_balance_text}</b>
+<i>(Strictly for funding/deposits only)</i>
 
 💡 Join our community and start copy trading!
 
@@ -1196,6 +1217,9 @@ Network: {network_name} 🌐
                 [
                     InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                     InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+                ],
+                [
+                    InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
                 ],
                 [
                     InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
