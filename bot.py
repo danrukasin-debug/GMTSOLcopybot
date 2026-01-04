@@ -1466,6 +1466,8 @@ def create_application():
     # Catch-all MessageHandler to show dashboard for any input that's not a command or handled by ConversationHandlers
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.start))
     
+    application.add_handler(CallbackQueryHandler(bot.refresh_funding, pattern="^refresh_funding$"))
+    
     return application
 
 async def run_bot():
