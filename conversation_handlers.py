@@ -1274,7 +1274,7 @@ class ConversationHandlers:
             )
             
             keyboard = [
-                [InlineKeyboardButton("🔄 Refresh", callback_data="refresh")]
+                [InlineKeyboardButton("⬅️ Back", callback_data="back_to_main")]
             ]
             reply_markup = InlineKeyboardMarkup(keyboard)
             
