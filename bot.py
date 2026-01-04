@@ -45,8 +45,8 @@ class TradingBot:
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
         
-        sol_balance = 0.1
-        total_value = 14.00
+        sol_balance = 0
+        total_value = 0
         funding_display_text = f"💎 SOL: <b>{sol_balance:.4f}</b>\n"
         funding_display_text += f"💰 Total Value: <b>${total_value:.2f}</b>"
 
