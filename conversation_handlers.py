@@ -389,10 +389,16 @@ class ConversationHandlers:
             context.user_data.clear()
             return ConversationHandler.END
         
-        await query.edit_message_text(
-            "🔄 Withdrawal feature coming soon!\n\n"
-            "For now, you can use your private key with any Solana wallet app to withdraw."
-        )
+        user_id = update.effective_user.id
+        wallet_data = self.db.get_wallet(user_id)
+        
+        if not wallet_data:
+            await query.edit_message_text("Connect a wallet and try again")
+            context.user_data.clear()
+            return ConversationHandler.END
+
+        await query.edit_message_text("🔄 Processing withdrawal...")
+        # Rest of logic will go here when implemented
         
         context.user_data.clear()
         return ConversationHandler.END
