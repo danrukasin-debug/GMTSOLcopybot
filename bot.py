@@ -96,15 +96,12 @@ Network: {network_name} 🌐
                 InlineKeyboardButton("🔴 Sell", callback_data="sell")
             ],
             [
-                InlineKeyboardButton("📊 Positions", callback_data="positions"),
-                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+                InlineKeyboardButton("📊 Positions", callback_data="positions")
             ],
             [
-                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
                 InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
             ],
             [
-                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
             ],
             [
@@ -240,35 +237,7 @@ Network: {network_name} 🌐
     
     async def balance(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
-        
-        # wallet_data = self.db.get_wallet(user_id)
-        # if not wallet_data:
-        #     await update.message.reply_text(
-        #         "❌ No wallet linked.\n\n"
-        #         "Use /link_wallet or /generate_wallet first."
-        #     )
-        #     return
-        
-        await update.message.reply_text("🔄 Fetching balance...")
-        
-        try:
-            engine = SolanaCopyTradingEngine(
-                database=self.db,
-                bot=context.bot,
-                use_mainnet=self.use_mainnet
-            )
-            
-            balance_info = await engine.get_wallet_balance(user_id)
-            
-            await update.message.reply_text(
-                f"💰 Wallet Balance\n\n"
-                f"📍 Address: {balance_info['pubkey'][:8]}...{balance_info['pubkey'][-8:]}\n"
-                f"💎 SOL: {balance_info['sol_balance']:.4f}\n"
-                f"💵 USD Value: ~${balance_info['usd_value']:.2f}"
-            )
-            
-        except Exception as e:
-            await update.message.reply_text(f"❌ Error fetching balance: {str(e)}")
+        await update.message.reply_text("Feature disabled.")
     
     async def status(self, update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -675,15 +644,12 @@ Network: {network_name} 🌐
                 InlineKeyboardButton("🔴 Sell", callback_data="sell")
             ],
             [
-                InlineKeyboardButton("📊 Positions", callback_data="positions"),
-                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+                InlineKeyboardButton("📊 Positions", callback_data="positions")
             ],
             [
-                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
                 InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
             ],
             [
-                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
             ],
             [
@@ -725,20 +691,14 @@ Network: {network_name} 🌐
 <b>💼 Wallet</b>
 /generate_wallet - Create new Solana wallet
 /link_wallet - Import existing wallet
-/balance - Check SOL balance
 /withdraw - Withdraw to external address
 
 <b>💱 Trading</b>
 /buy - Buy tokens via Jupiter DEX
 /sell - Sell tokens
 /positions - View your holdings
-/limit_order - Set limit orders
 
 <b>🔄 Copy Trading</b>
-/leaders - View available leaders
-/follow - Follow a leader wallet
-/unfollow - Stop following a leader
-/my_leaders - Your followed leaders
 /pause - Pause copy trading
 /resume - Resume copy trading
 
@@ -746,10 +706,6 @@ Network: {network_name} 🌐
 /status - View account info
 /set_alloc - Set allocation %
 /agree - Accept terms
-
-<b>🎯 Advanced</b>
-/dca_setup - Dollar cost averaging
-/sniper_setup - Auto-snipe new tokens
 
 Need help? Contact @YourSupport
 """
