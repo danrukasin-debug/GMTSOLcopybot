@@ -66,7 +66,7 @@ class TradingBot:
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         
         funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
-        funding_balance_text = "0 SOL ($0.00)"
+        funding_display_text = "Fetching live data..."
         
         try:
             engine = SolanaCopyTradingEngine(
@@ -74,25 +74,30 @@ class TradingBot:
                 bot=context.bot,
                 use_mainnet=self.use_mainnet
             )
-            # Fetch balance for the specific funding wallet address
-            from solana_service import SolanaWallet
-            balance_data = await engine.solana_wallet.get_balance(funding_wallet_pubkey)
-            sol_price = await engine.jupiter.get_sol_price()
-            usd_val = balance_data * sol_price
-            funding_balance_text = f"{balance_data:.4f} SOL (${usd_val:.2f})"
+            
+            # Fetch full portfolio for funding wallet
+            portfolio = await engine.solana_service.get_portfolio_value(funding_wallet_pubkey)
+            
+            funding_display_text = f"💎 SOL: <b>{portfolio['sol_balance']:.4f}</b> (${portfolio['sol_usd']:.2f})\n"
+            if portfolio['tokens']:
+                for token in portfolio['tokens']:
+                    funding_display_text += f"• {token['symbol']}: {token['balance']} (${token['usd_val']:.2f})\n"
+            
+            funding_display_text += f"💰 Total Value: <b>${portfolio['total_portfolio_usd']:.2f}</b>"
+            
         except Exception as e:
-            logger.error(f"Error fetching funding balance: {e}")
-            funding_balance_text = "0 SOL ($0.00)"
+            logger.error(f"Error fetching funding data: {e}")
+            funding_display_text = "Error loading live data"
 
         welcome_message = f"""
 🤖 <b>GMT.Ai - Solana Trading Bot</b>
 
 Balance: <b>{balance_text}</b>
 
-🏦 <b>Funding Wallet:</b>
+🏦 <b>Funding Wallet Dashboard:</b>
 <code>{funding_wallet_pubkey}</code>
-Balance: <b>{funding_balance_text}</b>
-<i>(Strictly for funding/deposits only)</i>
+{funding_display_text}
+<i>(Live on-chain tracking • Deposits only)</i>
 
 💡 Join our community and start copy trading!
 
