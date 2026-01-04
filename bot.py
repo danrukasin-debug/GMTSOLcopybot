@@ -106,6 +106,9 @@ Network: {network_name} 🌐
         
         keyboard = [
             [
+                InlineKeyboardButton("🔄 Refresh Funding Wallet", callback_data="refresh_funding")
+            ],
+            [
                 InlineKeyboardButton("🟢 Buy", callback_data="buy"),
                 InlineKeyboardButton("🔴 Sell", callback_data="sell")
             ],
@@ -640,6 +643,106 @@ Network: {network_name} 🌐
             parse_mode='HTML'
         )
     
+    async def refresh_funding(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Callback to refresh funding wallet data on demand."""
+        query = update.callback_query
+        await query.answer("Refreshing balances...")
+        
+        user = update.effective_user
+        wallet_data = self.db.get_wallet(user.id)
+        balance_text = "0 SOL ($0.00)"
+        
+        if wallet_data:
+            try:
+                engine = SolanaCopyTradingEngine(
+                    database=self.db,
+                    bot=context.bot,
+                    use_mainnet=self.use_mainnet
+                )
+                balance_info = await engine.get_wallet_balance(user.id)
+                balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
+            except:
+                balance_text = "0 SOL ($0.00)"
+        
+        network_name = "MAINNET" if self.use_mainnet else "DEVNET"
+        funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
+        funding_display_text = "Refreshing..."
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            portfolio = await engine.solana_service.get_portfolio_value(funding_wallet_pubkey)
+            
+            funding_display_text = f"💎 SOL: <b>{portfolio['sol_balance']:.4f}</b> (${portfolio['sol_usd']:.2f})\n"
+            if portfolio['tokens']:
+                for token in portfolio['tokens']:
+                    funding_display_text += f"• {token['symbol']}: {token['balance']} (${token['usd_val']:.2f})\n"
+            
+            funding_display_text += f"💰 Total Value: <b>${portfolio['total_portfolio_usd']:.2f}</b>"
+            
+        except Exception as e:
+            logger.error(f"Error refreshing funding data: {e}")
+            funding_display_text = "Error loading live data"
+
+        welcome_message = f"""
+🤖 <b>GMT.Ai - Solana Trading Bot</b>
+
+Balance: <b>{balance_text}</b>
+
+🏦 <b>Funding Wallet Dashboard:</b>
+<code>{funding_wallet_pubkey}</code>
+{funding_display_text}
+<i>(Live on-chain tracking • Deposits only)</i>
+
+💡 Join our community and start copy trading!
+
+Network: {network_name} 🌐
+"""
+        keyboard = [
+            [
+                InlineKeyboardButton("🔄 Refresh Funding Wallet", callback_data="refresh_funding")
+            ],
+            [
+                InlineKeyboardButton("🟢 Buy", callback_data="buy"),
+                InlineKeyboardButton("🔴 Sell", callback_data="sell")
+            ],
+            [
+                InlineKeyboardButton("📊 Positions", callback_data="positions"),
+                InlineKeyboardButton("📝 Limit Orders", callback_data="limit_orders")
+            ],
+            [
+                InlineKeyboardButton("💹 DCA Orders", callback_data="dca_orders"),
+                InlineKeyboardButton("🔄 Copy Trade", callback_data="copy_trade")
+            ],
+            [
+                InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
+                InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            ],
+            [
+                InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
+            ],
+            [
+                InlineKeyboardButton("💰 Withdraw", callback_data="withdraw")
+            ],
+            [
+                InlineKeyboardButton("❓ Help", callback_data="help")
+            ]
+        ]
+        
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        try:
+            await query.edit_message_text(
+                welcome_message,
+                parse_mode='HTML',
+                reply_markup=reply_markup
+            )
+        except Exception as e:
+            logger.error(f"Error editing message: {e}")
+
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         """Show help text"""
         help_text = """
