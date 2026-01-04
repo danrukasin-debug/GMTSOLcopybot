@@ -300,29 +300,10 @@ class ConversationHandlers:
     
     # ========== WITHDRAW CONVERSATION ==========
     async def withdraw_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start withdraw conversation"""
-        user_id = update.effective_user.id
-        
-        # Handle both command and callback query
-        if update.callback_query:
-            query = update.callback_query
-            await query.answer()
-            if query.data == "back_to_main":
-                return ConversationHandler.END
-            message = query.message
-        else:
-            message = update.message
-        
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
-            reply_markup = InlineKeyboardMarkup(keyboard)
-            await message.reply_text(
-                "🔒 <b>Withdrawal requires a connected wallet!</b>\n"
-                "Please click the <b>“Import Wallet”</b> button to connect your wallet, then try again.",
-                parse_mode='HTML',
-                reply_markup=reply_markup
-            )
+        """Start withdraw conversation from button"""
+        query = update.callback_query
+        await query.answer()
+        if query.data == "back_to_main":
             return ConversationHandler.END
         
         keyboard = [
@@ -330,31 +311,17 @@ class ConversationHandlers:
             [InlineKeyboardButton("USDC", callback_data="withdraw_token_USDC")],
             [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
         ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-
-        await message.reply_text(
+        await query.message.reply_text(
             "💰 <b>Withdraw Tokens</b>\n\n"
             "What token do you want to withdraw?\n\n"
             "Type /cancel to abort.",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return WITHDRAW_TOKEN
     
     async def withdraw_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Start withdraw conversation from /withdraw command"""
-        user_id = update.effective_user.id
-        
-        wallet_data = self.db.get_wallet(user_id)
-        if not wallet_data:
-            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
-            await update.message.reply_text(
-                "⚠️ <b>Connect a wallet and try again!!</b>",
-                parse_mode='HTML',
-                reply_markup=InlineKeyboardMarkup(keyboard)
-            )
-            return ConversationHandler.END
-        
         keyboard = [
             [InlineKeyboardButton("SOL", callback_data="withdraw_token_SOL")],
             [InlineKeyboardButton("USDC", callback_data="withdraw_token_USDC")],
@@ -368,7 +335,7 @@ class ConversationHandlers:
             reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return WITHDRAW_TOKEN
-    
+
     async def withdraw_token(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Store token and ask for amount"""
         if update.callback_query:
@@ -450,7 +417,7 @@ class ConversationHandlers:
         if not wallet_data:
             keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
             await query.edit_message_text(
-                "⚠️ <b>Connect a wallet and try again!!</b>",
+                "🔒 <b>Please import/connect your wallet to complete the withdrawal.</b>",
                 parse_mode='HTML',
                 reply_markup=InlineKeyboardMarkup(keyboard)
             )
