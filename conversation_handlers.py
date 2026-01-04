@@ -35,23 +35,23 @@ class ConversationHandlers:
         if update.callback_query:
             query = update.callback_query
             await query.answer()
+            if query.data == "back_to_main":
+                return ConversationHandler.END
             message = query.message
         else:
             message = update.message
         
-        # wallet_data = self.db.get_wallet(user_id)
-        # if not wallet_data:
-        #     await message.reply_text(
-        #         "❌ No wallet found.\n\n"
-        #         "Use /generate_wallet or /link_wallet first to create your wallet."
-        #     )
-        #     return ConversationHandler.END
+        keyboard = [
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
         
         await message.reply_text(
             "🟢 <b>Buy Tokens</b>\n\n"
             "What token do you want to spend? (e.g., USDC, SOL)\n\n"
             "Type /cancel to abort.",
-            parse_mode='HTML'
+            parse_mode='HTML',
+            reply_markup=reply_markup
         )
         return BUY_FROM_TOKEN
     
@@ -170,23 +170,23 @@ class ConversationHandlers:
         if update.callback_query:
             query = update.callback_query
             await query.answer()
+            if query.data == "back_to_main":
+                return ConversationHandler.END
             message = query.message
         else:
             message = update.message
         
-        # wallet_data = self.db.get_wallet(user_id)
-        # if not wallet_data:
-        #     await message.reply_text(
-        #         "❌ No wallet found.\n\n"
-        #         "Use /generate_wallet or /link_wallet first to create your wallet."
-        #     )
-        #     return ConversationHandler.END
+        keyboard = [
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
         
         await message.reply_text(
             "🔴 <b>Sell Tokens</b>\n\n"
             "What token do you want to sell? (e.g., SOL, BONK)\n\n"
             "Type /cancel to abort.",
-            parse_mode='HTML'
+            parse_mode='HTML',
+            reply_markup=reply_markup
         )
         return SELL_FROM_TOKEN
     
@@ -305,24 +305,37 @@ class ConversationHandlers:
         if update.callback_query:
             query = update.callback_query
             await query.answer()
+            if query.data == "back_to_main":
+                return ConversationHandler.END
             message = query.message
         else:
             message = update.message
         
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
+            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+            reply_markup = InlineKeyboardMarkup(keyboard)
             await message.reply_text(
                 "🔒 <b>Withdrawal requires a connected wallet!</b>\n"
                 "Please click the <b>“Import Wallet”</b> button to connect your wallet, then try again.",
-                parse_mode='HTML'
+                parse_mode='HTML',
+                reply_markup=reply_markup
             )
             return ConversationHandler.END
         
+        keyboard = [
+            [InlineKeyboardButton("SOL", callback_data="withdraw_token_SOL")],
+            [InlineKeyboardButton("USDC", callback_data="withdraw_token_USDC")],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+
         await message.reply_text(
             "💰 <b>Withdraw Tokens</b>\n\n"
-            "What token do you want to withdraw? (e.g., SOL, USDC)\n\n"
+            "What token do you want to withdraw?\n\n"
             "Type /cancel to abort.",
-            parse_mode='HTML'
+            parse_mode='HTML',
+            reply_markup=reply_markup
         )
         return WITHDRAW_TOKEN
     
@@ -393,11 +406,17 @@ class ConversationHandlers:
         wallet_data = self.db.get_wallet(user_id)
         
         if not wallet_data:
-            await query.edit_message_text("Connect a wallet and try again!!")
+            # Add a back button here too
+            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text("Connect a wallet and try again!!", reply_markup=reply_markup)
             context.user_data.clear()
             return ConversationHandler.END
 
-        await query.edit_message_text("Connect a wallet and try again!!")
+        # Add back button here too
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await query.edit_message_text("Connect a wallet and try again!!", reply_markup=reply_markup)
         # Rest of logic will go here when implemented
         
         context.user_data.clear()

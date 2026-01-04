@@ -699,14 +699,23 @@ Network: {network_name} 🌐
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        try:
-            await query.edit_message_text(
-                welcome_message,
-                parse_mode='HTML',
-                reply_markup=reply_markup
-            )
-        except Exception as e:
-            logger.error(f"Error editing message: {e}")
+        await query.edit_message_text(
+            welcome_message,
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+
+    async def button_callback(self, update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle button callbacks from main dashboard or back buttons."""
+        query = update.callback_query
+        await query.answer()
+        
+        if query.data == "refresh_funding":
+            await self.refresh_funding(update, context)
+        elif query.data == "back_to_main":
+            # Just reuse refresh_funding logic to show the main dashboard
+            await self.refresh_funding(update, context)
+        # Add other button handling here if needed
 
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         """Show help text"""
