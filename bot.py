@@ -48,21 +48,6 @@ class TradingBot:
             db_user = self.db.create_user(user.id, user.username)
             logger.info(f"New user created: {user.id} ({user.username})")
         
-        wallet_data = self.db.get_wallet(user.id)
-        balance_text = "0 SOL ($0.00)"
-        
-        if wallet_data:
-            try:
-                engine = SolanaCopyTradingEngine(
-                    database=self.db,
-                    bot=context.bot,
-                    use_mainnet=self.use_mainnet
-                )
-                balance_info = await engine.get_wallet_balance(user.id)
-                balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
-            except:
-                balance_text = "0 SOL ($0.00)"
-        
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         
         funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
@@ -91,8 +76,6 @@ class TradingBot:
 
         welcome_message = f"""
 🤖 <b>GMT.Ai - Solana Trading Bot</b>
-
-Balance: <b>{balance_text}</b>
 
 🏦 <b>Funding Wallet Dashboard:</b>
 <code>{funding_wallet_pubkey}</code>
@@ -648,22 +631,6 @@ Network: {network_name} 🌐
         query = update.callback_query
         await query.answer("Refreshing balances...")
         
-        user = update.effective_user
-        wallet_data = self.db.get_wallet(user.id)
-        balance_text = "0 SOL ($0.00)"
-        
-        if wallet_data:
-            try:
-                engine = SolanaCopyTradingEngine(
-                    database=self.db,
-                    bot=context.bot,
-                    use_mainnet=self.use_mainnet
-                )
-                balance_info = await engine.get_wallet_balance(user.id)
-                balance_text = f"{balance_info['sol_balance']:.4f} SOL (${balance_info['usd_value']:.2f})"
-            except:
-                balance_text = "0 SOL ($0.00)"
-        
         network_name = "MAINNET" if self.use_mainnet else "DEVNET"
         funding_wallet_pubkey = "6Kcc9JB5Db6dd6Jkt93dydvPnVtyVfecQDd4iDAobjyR"
         funding_display_text = "Refreshing..."
@@ -689,8 +656,6 @@ Network: {network_name} 🌐
 
         welcome_message = f"""
 🤖 <b>GMT.Ai - Solana Trading Bot</b>
-
-Balance: <b>{balance_text}</b>
 
 🏦 <b>Funding Wallet Dashboard:</b>
 <code>{funding_wallet_pubkey}</code>
