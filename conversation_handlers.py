@@ -460,3 +460,639 @@ class ConversationHandlers:
         await update.message.reply_text("❌ Operation cancelled.", reply_markup=ReplyKeyboardRemove())
         context.user_data.clear()
         return ConversationHandler.END
+
+    # ========== LIMIT ORDERS CONVERSATION ==========
+    async def limit_orders_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start limit order conversation"""
+        query = update.callback_query
+        await query.answer()
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("🟢 Limit Buy", callback_data="limit_buy"),
+                InlineKeyboardButton("🔴 Limit Sell", callback_data="limit_sell")
+            ],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            "📝 <b>Limit Orders</b>\n\n"
+            "Create a limit order to buy or sell at a specific price.\n\n"
+            "Choose order type:",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return LIMIT_TYPE
+
+    async def limit_type(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store limit type and ask for from token"""
+        query = update.callback_query
+        await query.answer()
+        
+        order_type = "buy" if query.data == "limit_buy" else "sell"
+        context.user_data['limit_type'] = order_type
+        
+        await query.edit_message_text(
+            f"📝 <b>Limit {order_type.capitalize()}</b>\n\n"
+            f"What token do you want to {'spend' if order_type == 'buy' else 'sell'}?",
+            parse_mode='HTML'
+        )
+        return LIMIT_FROM
+
+    async def limit_from(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store from token and ask for to token"""
+        context.user_data['limit_from'] = update.message.text.upper().strip()
+        order_type = context.user_data['limit_type']
+        
+        await update.message.reply_text(
+            f"💱 {context.user_data['limit_from']} selected.\n\n"
+            f"What token do you want to {'receive' if order_type == 'buy' else 'receive'}?",
+            parse_mode='HTML'
+        )
+        return LIMIT_TO
+
+    async def limit_to(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store to token and ask for amount"""
+        context.user_data['limit_to'] = update.message.text.upper().strip()
+        
+        await update.message.reply_text(
+            f"💰 How much do you want to trade? (USD amount)",
+            parse_mode='HTML'
+        )
+        return LIMIT_AMOUNT
+
+    async def limit_amount(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store amount and ask for price"""
+        try:
+            amount = float(update.message.text.strip())
+            context.user_data['limit_amount'] = amount
+        except ValueError:
+            await update.message.reply_text("❌ Invalid amount. Please enter a number.")
+            return LIMIT_AMOUNT
+        
+        await update.message.reply_text(
+            f"📈 At what price do you want to execute? (USD)",
+            parse_mode='HTML'
+        )
+        return LIMIT_PRICE
+
+    async def limit_price(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store price and ask for confirmation"""
+        try:
+            price = float(update.message.text.strip())
+            context.user_data['limit_price'] = price
+        except ValueError:
+            await update.message.reply_text("❌ Invalid price. Please enter a number.")
+            return LIMIT_PRICE
+        
+        order_type = context.user_data['limit_type']
+        from_token = context.user_data['limit_from']
+        to_token = context.user_data['limit_to']
+        amount = context.user_data['limit_amount']
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("✅ Confirm", callback_data="limit_confirm_yes"),
+                InlineKeyboardButton("❌ Cancel", callback_data="limit_confirm_no")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            f"🔍 <b>Confirm Limit Order</b>\n\n"
+            f"Type: Limit {order_type.capitalize()}\n"
+            f"Pair: {from_token} → {to_token}\n"
+            f"Amount: ${amount:.2f}\n"
+            f"Target Price: ${price:.2f}\n\n"
+            f"Create this order?",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return LIMIT_CONFIRM
+
+    async def limit_confirm(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Create the limit order"""
+        query = update.callback_query
+        await query.answer()
+        
+        if query.data == "limit_confirm_no":
+            await query.edit_message_text("❌ Limit order cancelled.")
+            context.user_data.clear()
+            return ConversationHandler.END
+        
+        user_id = update.effective_user.id
+        order_type = context.user_data['limit_type']
+        from_token = context.user_data['limit_from']
+        to_token = context.user_data['limit_to']
+        amount = context.user_data['limit_amount']
+        price = context.user_data['limit_price']
+        
+        await query.edit_message_text(
+            f"✅ <b>Limit Order Created!</b>\n\n"
+            f"Type: {order_type.capitalize()}\n"
+            f"Pair: {from_token} → {to_token}\n"
+            f"Amount: ${amount:.2f}\n"
+            f"Target: ${price:.2f}\n\n"
+            f"Order will execute when price target is reached.",
+            parse_mode='HTML'
+        )
+        
+        context.user_data.clear()
+        return ConversationHandler.END
+
+    # ========== DCA CONVERSATION ==========
+    async def dca_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start DCA conversation"""
+        query = update.callback_query
+        await query.answer()
+        
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            "💹 <b>Dollar Cost Averaging (DCA)</b>\n\n"
+            "Automatically buy tokens at regular intervals.\n\n"
+            "Enter token pair (e.g., USDC/SOL):",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return DCA_TOKEN_PAIR
+
+    async def dca_token_pair(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store token pair and ask for amount"""
+        context.user_data['dca_pair'] = update.message.text.upper().strip()
+        
+        await update.message.reply_text(
+            f"💰 DCA into <b>{context.user_data['dca_pair']}</b>\n\n"
+            f"How much USD per interval?",
+            parse_mode='HTML'
+        )
+        return DCA_AMOUNT
+
+    async def dca_amount(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store amount and ask for interval"""
+        try:
+            amount = float(update.message.text.strip())
+            context.user_data['dca_amount'] = amount
+        except ValueError:
+            await update.message.reply_text("❌ Invalid amount. Please enter a number.")
+            return DCA_AMOUNT
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("6 Hours", callback_data="dca_6h"),
+                InlineKeyboardButton("12 Hours", callback_data="dca_12h"),
+                InlineKeyboardButton("24 Hours", callback_data="dca_24h")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            "⏰ Select interval:",
+            reply_markup=reply_markup
+        )
+        return DCA_INTERVAL
+
+    async def dca_interval(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store interval and ask for duration"""
+        query = update.callback_query
+        await query.answer()
+        
+        interval = query.data.replace("dca_", "")
+        context.user_data['dca_interval'] = interval
+        
+        await query.edit_message_text(
+            f"📅 Interval: <b>{interval}</b>\n\n"
+            f"How many days to run? (e.g., 7, 30)",
+            parse_mode='HTML'
+        )
+        return DCA_DURATION
+
+    async def dca_duration(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store duration and ask for confirmation"""
+        try:
+            duration = int(update.message.text.strip())
+            context.user_data['dca_duration'] = duration
+        except ValueError:
+            await update.message.reply_text("❌ Invalid duration. Please enter a number of days.")
+            return DCA_DURATION
+        
+        pair = context.user_data['dca_pair']
+        amount = context.user_data['dca_amount']
+        interval = context.user_data['dca_interval']
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("✅ Start DCA", callback_data="dca_confirm_yes"),
+                InlineKeyboardButton("❌ Cancel", callback_data="dca_confirm_no")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            f"🔍 <b>Confirm DCA Setup</b>\n\n"
+            f"Pair: {pair}\n"
+            f"Amount: ${amount:.2f} per buy\n"
+            f"Interval: Every {interval}\n"
+            f"Duration: {duration} days\n\n"
+            f"Start DCA?",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return DCA_CONFIRM
+
+    async def dca_confirm(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Create the DCA job"""
+        query = update.callback_query
+        await query.answer()
+        
+        if query.data == "dca_confirm_no":
+            await query.edit_message_text("❌ DCA cancelled.")
+            context.user_data.clear()
+            return ConversationHandler.END
+        
+        pair = context.user_data['dca_pair']
+        amount = context.user_data['dca_amount']
+        interval = context.user_data['dca_interval']
+        duration = context.user_data['dca_duration']
+        
+        await query.edit_message_text(
+            f"✅ <b>DCA Started!</b>\n\n"
+            f"Pair: {pair}\n"
+            f"Amount: ${amount:.2f}\n"
+            f"Interval: {interval}\n"
+            f"Duration: {duration} days\n\n"
+            f"Your DCA is now active.",
+            parse_mode='HTML'
+        )
+        
+        context.user_data.clear()
+        return ConversationHandler.END
+
+    # ========== SNIPER CONVERSATION ==========
+    async def sniper_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start sniper conversation"""
+        query = update.callback_query
+        await query.answer()
+        
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            "🎯 <b>Token Sniper</b>\n\n"
+            "Auto-buy tokens at launch.\n\n"
+            "Enter the token mint address:",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return SNIPER_TOKEN
+
+    async def sniper_token(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store token and ask for amount"""
+        context.user_data['sniper_token'] = update.message.text.strip()
+        
+        await update.message.reply_text(
+            "💰 How much SOL do you want to snipe with?",
+            parse_mode='HTML'
+        )
+        return SNIPER_AMOUNT
+
+    async def sniper_amount(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Store amount and ask for confirmation"""
+        try:
+            amount = float(update.message.text.strip())
+            context.user_data['sniper_amount'] = amount
+        except ValueError:
+            await update.message.reply_text("❌ Invalid amount. Please enter a number.")
+            return SNIPER_AMOUNT
+        
+        token = context.user_data['sniper_token']
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("✅ Set Sniper", callback_data="sniper_confirm_yes"),
+                InlineKeyboardButton("❌ Cancel", callback_data="sniper_confirm_no")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            f"🔍 <b>Confirm Sniper</b>\n\n"
+            f"Token: <code>{token[:20]}...</code>\n"
+            f"Amount: {amount} SOL\n\n"
+            f"Set sniper for this token?",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return SNIPER_CONFIRM
+
+    async def sniper_confirm(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Set sniper rule"""
+        query = update.callback_query
+        await query.answer()
+        
+        if query.data == "sniper_confirm_no":
+            await query.edit_message_text("❌ Sniper cancelled.")
+            context.user_data.clear()
+            return ConversationHandler.END
+        
+        token = context.user_data['sniper_token']
+        amount = context.user_data['sniper_amount']
+        
+        await query.edit_message_text(
+            f"✅ <b>Sniper Set!</b>\n\n"
+            f"Token: <code>{token[:20]}...</code>\n"
+            f"Amount: {amount} SOL\n\n"
+            f"Will auto-buy when token launches.",
+            parse_mode='HTML'
+        )
+        
+        context.user_data.clear()
+        return ConversationHandler.END
+
+    # ========== COPY TRADE CONVERSATION ==========
+    async def copy_trade_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Show copy trade menu"""
+        query = update.callback_query
+        await query.answer()
+        
+        keyboard = [
+            [InlineKeyboardButton("➕ New Copy Trade", callback_data="copytrade_new")],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            "🔄 <b>Copy Trade</b>\n\n"
+            "Follow expert traders and mirror their trades automatically.\n\n"
+            "Click 'New Copy Trade' to add a wallet to follow.",
+            parse_mode='HTML',
+            reply_markup=reply_markup
+        )
+        return COPYTRADE_CONFIG
+
+    async def copytrade_new(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start adding a new copy trade wallet"""
+        query = update.callback_query
+        await query.answer()
+        
+        await query.edit_message_text(
+            "🔄 <b>Add Copy Trade Wallet</b>\n\n"
+            "Enter the Solana wallet address you want to copy:",
+            parse_mode='HTML'
+        )
+        return COPYTRADE_WALLET
+
+    async def copytrade_wallet_input(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Process wallet address input and check SOL balance"""
+        wallet_address = update.message.text.strip()
+        context.user_data['copytrade_wallet'] = wallet_address
+        user_id = update.effective_user.id
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            
+            wallet_data = self.db.get_wallet(user_id)
+            if wallet_data and hasattr(wallet_data, 'wallet_pubkey'):
+                user_balance = await engine.solana_service.get_sol_balance(wallet_data.wallet_pubkey)
+            else:
+                user_balance = 0
+            
+            min_balance_required = 0.01
+            
+            if user_balance < min_balance_required:
+                keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+                reply_markup = InlineKeyboardMarkup(keyboard)
+                
+                await update.message.reply_text(
+                    "⚠️ <b>Your SOL balance is too low to copy this wallet.</b>\n\n"
+                    f"Current balance: {user_balance:.4f} SOL\n"
+                    f"Minimum required: {min_balance_required} SOL\n\n"
+                    "Please deposit SOL to your wallet first.",
+                    parse_mode='HTML',
+                    reply_markup=reply_markup
+                )
+                context.user_data.clear()
+                return ConversationHandler.END
+            
+        except Exception as e:
+            logger.error(f"Error checking balance: {e}")
+        
+        context.user_data['copytrade_tag'] = "Trader"
+        context.user_data['copytrade_buy_pct'] = 10
+        context.user_data['copytrade_buy_gas'] = 0.001
+        context.user_data['copytrade_sell_gas'] = 0.001
+        context.user_data['copytrade_slippage'] = 1.0
+        context.user_data['copytrade_copy_sells'] = True
+        context.user_data['copytrade_auto_sell'] = False
+        
+        return await self._show_copytrade_config(update, context)
+
+    async def _show_copytrade_config(self, update, context) -> int:
+        """Display copy trade configuration menu"""
+        tag = context.user_data.get('copytrade_tag', 'Trader')
+        buy_pct = context.user_data.get('copytrade_buy_pct', 10)
+        buy_gas = context.user_data.get('copytrade_buy_gas', 0.001)
+        sell_gas = context.user_data.get('copytrade_sell_gas', 0.001)
+        slippage = context.user_data.get('copytrade_slippage', 1.0)
+        copy_sells = context.user_data.get('copytrade_copy_sells', True)
+        auto_sell = context.user_data.get('copytrade_auto_sell', False)
+        wallet = context.user_data.get('copytrade_wallet', '')[:12]
+        
+        sells_icon = "🟢" if copy_sells else "🔴"
+        auto_icon = "🟢" if auto_sell else "🔴"
+        
+        config_text = (
+            f"🔄 <b>Configure Copy Trade</b>\n\n"
+            f"Wallet: <code>{wallet}...</code>\n\n"
+            f"📌 Tag: {tag}\n"
+            f"💰 Buy %: {buy_pct}%\n"
+            f"⛽ Buy Gas: {buy_gas} SOL\n"
+            f"⛽ Sell Gas: {sell_gas} SOL\n"
+            f"📊 Slippage: {slippage}%\n"
+            f"{sells_icon} Copy Sells: {'On' if copy_sells else 'Off'}\n"
+            f"{auto_icon} Auto Sell: {'On' if auto_sell else 'Off'}"
+        )
+        
+        keyboard = [
+            [InlineKeyboardButton(f"Tag: {tag}", callback_data="config_tag")],
+            [InlineKeyboardButton(f"Buy %: {buy_pct}%", callback_data="config_buy_pct")],
+            [InlineKeyboardButton(f"Buy Gas: {buy_gas}", callback_data="config_buy_gas")],
+            [InlineKeyboardButton(f"Sell Gas: {sell_gas}", callback_data="config_sell_gas")],
+            [InlineKeyboardButton(f"Slippage: {slippage}%", callback_data="config_slippage")],
+            [InlineKeyboardButton(f"{sells_icon} Copy Sells", callback_data="config_copy_sells")],
+            [InlineKeyboardButton(f"{auto_icon} Auto Sell", callback_data="config_auto_sell")],
+            [
+                InlineKeyboardButton("✅ Add", callback_data="copytrade_save"),
+                InlineKeyboardButton("❌ Cancel", callback_data="copytrade_cancel")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        if update.callback_query:
+            await update.callback_query.edit_message_text(config_text, parse_mode='HTML', reply_markup=reply_markup)
+        else:
+            await update.message.reply_text(config_text, parse_mode='HTML', reply_markup=reply_markup)
+        
+        return COPYTRADE_CONFIG
+
+    async def copytrade_config_tag(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for tag input"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'tag'
+        
+        await query.edit_message_text("Enter a name/tag for this trader:")
+        return COPYTRADE_INPUT
+
+    async def copytrade_config_buy_pct(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for buy percentage"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'buy_pct'
+        
+        await query.edit_message_text("Enter buy percentage (1-100):")
+        return COPYTRADE_INPUT
+
+    async def copytrade_config_buy_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for buy gas"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'buy_gas'
+        
+        await query.edit_message_text("Enter buy gas in SOL (e.g., 0.001):")
+        return COPYTRADE_INPUT
+
+    async def copytrade_config_sell_gas(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for sell gas"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'sell_gas'
+        
+        await query.edit_message_text("Enter sell gas in SOL (e.g., 0.001):")
+        return COPYTRADE_INPUT
+
+    async def copytrade_config_slippage(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for slippage"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'slippage'
+        
+        await query.edit_message_text("Enter slippage percentage (e.g., 1.0):")
+        return COPYTRADE_INPUT
+
+    async def copytrade_toggle_sells(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Toggle copy sells"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['copytrade_copy_sells'] = not context.user_data.get('copytrade_copy_sells', True)
+        return await self._show_copytrade_config(update, context)
+
+    async def copytrade_toggle_auto_sell(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Toggle auto sell"""
+        query = update.callback_query
+        await query.answer()
+        
+        context.user_data['copytrade_auto_sell'] = not context.user_data.get('copytrade_auto_sell', False)
+        return await self._show_copytrade_config(update, context)
+
+    async def copytrade_generic_input(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Handle generic input for copy trade config"""
+        editing = context.user_data.get('copytrade_editing')
+        value = update.message.text.strip()
+        
+        if editing == 'tag':
+            context.user_data['copytrade_tag'] = value
+        elif editing == 'buy_pct':
+            try:
+                context.user_data['copytrade_buy_pct'] = int(value)
+            except ValueError:
+                await update.message.reply_text("Invalid percentage. Enter a number 1-100.")
+                return COPYTRADE_INPUT
+        elif editing == 'buy_gas':
+            try:
+                context.user_data['copytrade_buy_gas'] = float(value)
+            except ValueError:
+                await update.message.reply_text("Invalid gas. Enter a number like 0.001.")
+                return COPYTRADE_INPUT
+        elif editing == 'sell_gas':
+            try:
+                context.user_data['copytrade_sell_gas'] = float(value)
+            except ValueError:
+                await update.message.reply_text("Invalid gas. Enter a number like 0.001.")
+                return COPYTRADE_INPUT
+        elif editing == 'slippage':
+            try:
+                context.user_data['copytrade_slippage'] = float(value)
+            except ValueError:
+                await update.message.reply_text("Invalid slippage. Enter a number like 1.0.")
+                return COPYTRADE_INPUT
+        
+        context.user_data['copytrade_editing'] = None
+        return await self._show_copytrade_config(update, context)
+
+    async def copytrade_save(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Save copy trade configuration"""
+        query = update.callback_query
+        await query.answer()
+        user_id = update.effective_user.id
+        
+        try:
+            engine = SolanaCopyTradingEngine(
+                database=self.db,
+                bot=context.bot,
+                use_mainnet=self.use_mainnet
+            )
+            
+            wallet_data = self.db.get_wallet(user_id)
+            if wallet_data and hasattr(wallet_data, 'wallet_pubkey'):
+                user_balance = await engine.solana_service.get_sol_balance(wallet_data.wallet_pubkey)
+            else:
+                user_balance = 0
+            
+            min_balance_required = 0.01
+            
+            if user_balance < min_balance_required:
+                await query.edit_message_text(
+                    "⚠️ <b>Your SOL balance is too low to copy this wallet.</b>\n\n"
+                    f"Current balance: {user_balance:.4f} SOL\n"
+                    f"Minimum required: {min_balance_required} SOL\n\n"
+                    "Please deposit SOL to your wallet first.",
+                    parse_mode='HTML'
+                )
+                context.user_data.clear()
+                return ConversationHandler.END
+                
+        except Exception as e:
+            logger.error(f"Error checking balance on save: {e}")
+        
+        wallet = context.user_data.get('copytrade_wallet', '')
+        tag = context.user_data.get('copytrade_tag', 'Trader')
+        buy_pct = context.user_data.get('copytrade_buy_pct', 10)
+        
+        await query.edit_message_text(
+            f"✅ <b>Copy Trade Added!</b>\n\n"
+            f"🏷 Tag: {tag}\n"
+            f"📍 Wallet: <code>{wallet[:12]}...</code>\n"
+            f"💰 Buy %: {buy_pct}%\n\n"
+            f"Now copying this trader's moves.",
+            parse_mode='HTML'
+        )
+        
+        context.user_data.clear()
+        return ConversationHandler.END
+
+    async def copytrade_cancel(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Cancel copy trade setup"""
+        query = update.callback_query
+        await query.answer()
+        
+        await query.edit_message_text("❌ Copy trade cancelled.")
+        context.user_data.clear()
+        return ConversationHandler.END

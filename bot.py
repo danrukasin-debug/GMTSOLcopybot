@@ -214,6 +214,7 @@ Need help? Contact @YourSupport
             states={
                 COPYTRADE_WALLET: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_wallet_input)],
                 COPYTRADE_CONFIG: [
+                    CallbackQueryHandler(conv_handlers.copytrade_new, pattern="^copytrade_new$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_tag, pattern="^config_tag$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_buy_pct, pattern="^config_buy_pct$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_buy_gas, pattern="^config_buy_gas$"),
