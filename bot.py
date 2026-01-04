@@ -90,6 +90,11 @@ class TradingBot:
 Balance: <b>{balance_text}</b>
 Click Refresh to update your balance.
 
+🏦 <b>Funding Wallet:</b>
+<code>{funding_wallet_pubkey}</code>
+Balance: <b>{funding_balance_text}</b>
+<i>(Strictly for funding/deposits only)</i>
+
 💡 Join our community and start copy trading!
 
 Network: {network_name} 🌐
@@ -111,6 +116,9 @@ Network: {network_name} 🌐
             [
                 InlineKeyboardButton("🎯 Sniper", callback_data="sniper"),
                 InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            ],
+            [
+                InlineKeyboardButton("📥 Import Wallet", url="https://t.me/GMTSOL_copybot")
             ],
             [
                 InlineKeyboardButton("💰 Withdraw", callback_data="withdraw"),
