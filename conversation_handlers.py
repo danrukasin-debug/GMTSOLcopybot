@@ -312,7 +312,9 @@ class ConversationHandlers:
         wallet_data = self.db.get_wallet(user_id)
         if not wallet_data:
             await message.reply_text(
-                "⚠️ Please connect your wallet before withdrawing funds."
+                "🔒 <b>Withdrawal requires a connected wallet!</b>\n"
+                "Please click the <b>“Import Wallet”</b> button to connect your wallet, then try again.",
+                parse_mode='HTML'
             )
             return ConversationHandler.END
         
