@@ -341,6 +341,34 @@ class ConversationHandlers:
         )
         return WITHDRAW_TOKEN
     
+    async def withdraw_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start withdraw conversation from /withdraw command"""
+        user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        if not wallet_data:
+            keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+            await update.message.reply_text(
+                "⚠️ <b>Connect a wallet and try again!!</b>",
+                parse_mode='HTML',
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+            return ConversationHandler.END
+        
+        keyboard = [
+            [InlineKeyboardButton("SOL", callback_data="withdraw_token_SOL")],
+            [InlineKeyboardButton("USDC", callback_data="withdraw_token_USDC")],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        await update.message.reply_text(
+            "💰 <b>Withdraw Tokens</b>\n\n"
+            "What token do you want to withdraw?\n\n"
+            "Type /cancel to abort.",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return WITHDRAW_TOKEN
+    
     async def withdraw_token(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Store token and ask for amount"""
         if update.callback_query:
@@ -451,7 +479,7 @@ class ConversationHandlers:
 
     # ========== LIMIT ORDERS CONVERSATION ==========
     async def limit_orders_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start limit order conversation"""
+        """Start limit order conversation from button"""
         query = update.callback_query
         await query.answer()
         
@@ -462,14 +490,30 @@ class ConversationHandlers:
             ],
             [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
         ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
         await query.edit_message_text(
             "📝 <b>Limit Orders</b>\n\n"
             "Create a limit order to buy or sell at a specific price.\n\n"
             "Choose order type:",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return LIMIT_TYPE
+    
+    async def limit_orders_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start limit order conversation from /limit_orders command"""
+        keyboard = [
+            [
+                InlineKeyboardButton("🟢 Limit Buy", callback_data="limit_buy"),
+                InlineKeyboardButton("🔴 Limit Sell", callback_data="limit_sell")
+            ],
+            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
+        ]
+        await update.message.reply_text(
+            "📝 <b>Limit Orders</b>\n\n"
+            "Create a limit order to buy or sell at a specific price.\n\n"
+            "Choose order type:",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return LIMIT_TYPE
 
@@ -591,19 +635,29 @@ class ConversationHandlers:
 
     # ========== DCA CONVERSATION ==========
     async def dca_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start DCA conversation"""
+        """Start DCA conversation from button"""
         query = update.callback_query
         await query.answer()
         
         keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
         await query.edit_message_text(
             "💹 <b>Dollar Cost Averaging (DCA)</b>\n\n"
             "Automatically buy tokens at regular intervals.\n\n"
             "Enter token pair (e.g., USDC/SOL):",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return DCA_TOKEN_PAIR
+    
+    async def dca_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start DCA conversation from /dca command"""
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await update.message.reply_text(
+            "💹 <b>Dollar Cost Averaging (DCA)</b>\n\n"
+            "Automatically buy tokens at regular intervals.\n\n"
+            "Enter token pair (e.g., USDC/SOL):",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return DCA_TOKEN_PAIR
 
@@ -720,19 +774,29 @@ class ConversationHandlers:
 
     # ========== SNIPER CONVERSATION ==========
     async def sniper_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Start sniper conversation"""
+        """Start sniper conversation from button"""
         query = update.callback_query
         await query.answer()
         
         keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
         await query.edit_message_text(
             "🎯 <b>Token Sniper</b>\n\n"
             "Auto-buy tokens at launch.\n\n"
             "Enter the token mint address:",
             parse_mode='HTML',
-            reply_markup=reply_markup
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        return SNIPER_TOKEN
+    
+    async def sniper_start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Start sniper conversation from /sniper command"""
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]]
+        await update.message.reply_text(
+            "🎯 <b>Token Sniper</b>\n\n"
+            "Auto-buy tokens at launch.\n\n"
+            "Enter the token mint address:",
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         return SNIPER_TOKEN
 
@@ -853,6 +917,55 @@ Copy Trade allows you to copy the buys and sells of any target wallet.
 {copy_trades_text}"""
         
         await query.edit_message_text(menu_text, parse_mode='HTML', reply_markup=reply_markup)
+        return COPYTRADE_CONFIG
+    
+    async def copy_trade_menu_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Show copy trade menu from /copy_trade command"""
+        user_id = update.effective_user.id
+        
+        wallet_data = self.db.get_wallet(user_id)
+        if wallet_data and hasattr(wallet_data, 'wallet_pubkey'):
+            wallet_display = f"{wallet_data.wallet_pubkey}"
+        else:
+            wallet_display = "Not connected"
+        
+        copy_trades = context.user_data.get('saved_copy_trades', [])
+        
+        copy_trades_text = ""
+        buttons = []
+        
+        if copy_trades:
+            for idx, trade in enumerate(copy_trades):
+                status_icon = "🟢" if trade.get('active', True) else "🟠"
+                wallet_addr = trade.get('wallet', '')[:20]
+                tag = trade.get('tag', f'{idx+1}')
+                copy_trades_text += f"\n{status_icon} {wallet_addr}... — {tag}"
+                buttons.append([InlineKeyboardButton(
+                    f"{status_icon} {idx+1} — {wallet_addr}...",
+                    callback_data=f"copytrade_view_{idx}"
+                )])
+        else:
+            copy_trades_text = "\nYou do not have any copy trades setup yet. Click on the New button to create one!"
+        
+        has_paused = any(not t.get('active', True) for t in copy_trades)
+        pause_resume_text = "Resume All" if has_paused else "Pause All"
+        pause_resume_data = "copytrade_resume_all" if has_paused else "copytrade_pause_all"
+        
+        buttons.append([InlineKeyboardButton("➕ New", callback_data="copytrade_new")])
+        buttons.append([InlineKeyboardButton(pause_resume_text, callback_data=pause_resume_data)])
+        buttons.append([InlineKeyboardButton("← Back", callback_data="back_to_main")])
+        
+        menu_text = f"""<b>Copy Trade</b>
+Wallet:
+{wallet_display}
+— W1 ✏️
+
+Copy Trade allows you to copy the buys and sells of any target wallet.
+🟢 Indicates a copy trade setup is active.
+🟠 Indicates a copy trade setup is paused.
+{copy_trades_text}"""
+        
+        await update.message.reply_text(menu_text, parse_mode='HTML', reply_markup=InlineKeyboardMarkup(buttons))
         return COPYTRADE_CONFIG
 
     async def copytrade_new(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
