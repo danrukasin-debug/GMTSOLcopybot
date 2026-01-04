@@ -284,14 +284,20 @@ Need help? Contact @YourSupport
                 COPYTRADE_CONFIG: [
                     CallbackQueryHandler(conv_handlers.copytrade_new, pattern="^copytrade_new$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_tag, pattern="^config_tag$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_wallet, pattern="^config_wallet$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_buy_pct, pattern="^config_buy_pct$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_buy_gas, pattern="^config_buy_gas$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_sell_gas, pattern="^config_sell_gas$"),
                     CallbackQueryHandler(conv_handlers.copytrade_config_slippage, pattern="^config_slippage$"),
                     CallbackQueryHandler(conv_handlers.copytrade_toggle_sells, pattern="^config_copy_sells$"),
                     CallbackQueryHandler(conv_handlers.copytrade_toggle_auto_sell, pattern="^config_auto_sell$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_advanced, pattern="^config_advanced$"),
                     CallbackQueryHandler(conv_handlers.copytrade_save, pattern="^copytrade_save$"),
-                    CallbackQueryHandler(conv_handlers.copytrade_cancel, pattern="^copytrade_cancel$")
+                    CallbackQueryHandler(conv_handlers.copytrade_cancel, pattern="^copytrade_cancel$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_back_to_menu, pattern="^copytrade_back_to_menu$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_pause_all, pattern="^copytrade_pause_all$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_resume_all, pattern="^copytrade_resume_all$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_view, pattern="^copytrade_view_")
                 ],
                 COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_generic_input)]
             },

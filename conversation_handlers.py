@@ -813,23 +813,58 @@ class ConversationHandlers:
 
     # ========== COPY TRADE CONVERSATION ==========
     async def copy_trade_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-        """Show copy trade menu"""
+        """Show copy trade menu with existing copy trades"""
         query = update.callback_query
         await query.answer()
+        user_id = update.effective_user.id
         
-        keyboard = [
-            [InlineKeyboardButton("➕ New Copy Trade", callback_data="copytrade_new")],
-            [InlineKeyboardButton("🔙 Back", callback_data="back_to_main")]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
+        wallet_data = self.db.get_wallet(user_id)
+        if wallet_data and hasattr(wallet_data, 'wallet_pubkey'):
+            wallet_display = f"{wallet_data.wallet_pubkey}"
+            wallet_short = f"{wallet_data.wallet_pubkey[:8]}...{wallet_data.wallet_pubkey[-6:]}"
+        else:
+            wallet_display = "Not connected"
+            wallet_short = "None"
         
-        await query.edit_message_text(
-            "🔄 <b>Copy Trade</b>\n\n"
-            "Follow expert traders and mirror their trades automatically.\n\n"
-            "Click 'New Copy Trade' to add a wallet to follow.",
-            parse_mode='HTML',
-            reply_markup=reply_markup
-        )
+        copy_trades = context.user_data.get('saved_copy_trades', [])
+        
+        copy_trades_text = ""
+        buttons = []
+        
+        if copy_trades:
+            for idx, trade in enumerate(copy_trades):
+                status_icon = "🟢" if trade.get('active', True) else "🟠"
+                wallet_addr = trade.get('wallet', '')[:20]
+                tag = trade.get('tag', f'{idx+1}')
+                copy_trades_text += f"\n{status_icon} {wallet_addr}... — {tag}"
+                buttons.append([InlineKeyboardButton(
+                    f"{status_icon} {idx+1} — {wallet_addr}...",
+                    callback_data=f"copytrade_view_{idx}"
+                )])
+        else:
+            copy_trades_text = "\nYou do not have any copy trades setup yet. Click on the New button to create one!"
+        
+        has_paused = any(not t.get('active', True) for t in copy_trades)
+        pause_resume_text = "Resume All" if has_paused else "Pause All"
+        pause_resume_data = "copytrade_resume_all" if has_paused else "copytrade_pause_all"
+        
+        buttons.append([InlineKeyboardButton("➕ New", callback_data="copytrade_new")])
+        buttons.append([InlineKeyboardButton(pause_resume_text, callback_data=pause_resume_data)])
+        buttons.append([InlineKeyboardButton("← Back", callback_data="back_to_main")])
+        
+        reply_markup = InlineKeyboardMarkup(buttons)
+        
+        menu_text = f"""<b>Copy Trade</b>
+Wallet:
+{wallet_display}
+— W1 ✏️
+
+Copy Trade allows you to copy the buys and sells of any target wallet.
+🟢 Indicates a copy trade setup is active.
+🟠 Indicates a copy trade setup is paused.
+{copy_trades_text}"""
+        
+        await query.edit_message_text(menu_text, parse_mode='HTML', reply_markup=reply_markup)
         return COPYTRADE_CONFIG
 
     async def copytrade_new(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -883,56 +918,52 @@ class ConversationHandlers:
         except Exception as e:
             logger.error(f"Error checking balance: {e}")
         
-        context.user_data['copytrade_tag'] = "Trader"
+        context.user_data['copytrade_tag'] = "—"
         context.user_data['copytrade_buy_pct'] = 10
-        context.user_data['copytrade_buy_gas'] = 0.001
-        context.user_data['copytrade_sell_gas'] = 0.001
-        context.user_data['copytrade_slippage'] = 1.0
+        context.user_data['copytrade_buy_gas'] = 0.0015
+        context.user_data['copytrade_sell_gas'] = 0.0015
+        context.user_data['copytrade_slippage'] = 15
         context.user_data['copytrade_copy_sells'] = True
         context.user_data['copytrade_auto_sell'] = False
         
         return await self._show_copytrade_config(update, context)
 
     async def _show_copytrade_config(self, update, context) -> int:
-        """Display copy trade configuration menu"""
-        tag = context.user_data.get('copytrade_tag', 'Trader')
+        """Display copy trade configuration menu matching Trojan style"""
+        tag = context.user_data.get('copytrade_tag', '—')
+        wallet = context.user_data.get('copytrade_wallet', '—')
         buy_pct = context.user_data.get('copytrade_buy_pct', 10)
-        buy_gas = context.user_data.get('copytrade_buy_gas', 0.001)
-        sell_gas = context.user_data.get('copytrade_sell_gas', 0.001)
-        slippage = context.user_data.get('copytrade_slippage', 1.0)
+        buy_gas = context.user_data.get('copytrade_buy_gas', 0.0015)
+        sell_gas = context.user_data.get('copytrade_sell_gas', 0.0015)
+        slippage = context.user_data.get('copytrade_slippage', 15)
         copy_sells = context.user_data.get('copytrade_copy_sells', True)
         auto_sell = context.user_data.get('copytrade_auto_sell', False)
-        wallet = context.user_data.get('copytrade_wallet', '')[:12]
         
-        sells_icon = "🟢" if copy_sells else "🔴"
-        auto_icon = "🟢" if auto_sell else "🔴"
+        sells_icon = "✅" if copy_sells else "❌"
+        auto_icon = "❌" if not auto_sell else "✅"
         
-        config_text = (
-            f"🔄 <b>Configure Copy Trade</b>\n\n"
-            f"Wallet: <code>{wallet}...</code>\n\n"
-            f"📌 Tag: {tag}\n"
-            f"💰 Buy %: {buy_pct}%\n"
-            f"⛽ Buy Gas: {buy_gas} SOL\n"
-            f"⛽ Sell Gas: {sell_gas} SOL\n"
-            f"📊 Slippage: {slippage}%\n"
-            f"{sells_icon} Copy Sells: {'On' if copy_sells else 'Off'}\n"
-            f"{auto_icon} Auto Sell: {'On' if auto_sell else 'Off'}"
-        )
+        wallet_display = wallet if wallet == '—' else f"{wallet[:12]}..."
         
         keyboard = [
             [InlineKeyboardButton(f"Tag: {tag}", callback_data="config_tag")],
-            [InlineKeyboardButton(f"Buy %: {buy_pct}%", callback_data="config_buy_pct")],
-            [InlineKeyboardButton(f"Buy Gas: {buy_gas}", callback_data="config_buy_gas")],
-            [InlineKeyboardButton(f"Sell Gas: {sell_gas}", callback_data="config_sell_gas")],
-            [InlineKeyboardButton(f"Slippage: {slippage}%", callback_data="config_slippage")],
-            [InlineKeyboardButton(f"{sells_icon} Copy Sells", callback_data="config_copy_sells")],
-            [InlineKeyboardButton(f"{auto_icon} Auto Sell", callback_data="config_auto_sell")],
+            [InlineKeyboardButton(f"Target Wallet: {wallet_display}", callback_data="config_wallet")],
             [
-                InlineKeyboardButton("✅ Add", callback_data="copytrade_save"),
-                InlineKeyboardButton("❌ Cancel", callback_data="copytrade_cancel")
-            ]
+                InlineKeyboardButton(f"Buy Percentage: {buy_pct}%", callback_data="config_buy_pct"),
+                InlineKeyboardButton(f"Copy Sells: {sells_icon} {'Yes' if copy_sells else 'No'}", callback_data="config_copy_sells")
+            ],
+            [
+                InlineKeyboardButton(f"Buy Gas: {buy_gas} SOL", callback_data="config_buy_gas"),
+                InlineKeyboardButton(f"Sell Gas: {sell_gas} SOL", callback_data="config_sell_gas")
+            ],
+            [InlineKeyboardButton(f"Slippage: {slippage}%", callback_data="config_slippage")],
+            [InlineKeyboardButton("Advanced Features ↓", callback_data="config_advanced")],
+            [InlineKeyboardButton(f"Auto Sell: {auto_icon}", callback_data="config_auto_sell")],
+            [InlineKeyboardButton("➕ Add", callback_data="copytrade_save")],
+            [InlineKeyboardButton("← Back", callback_data="copytrade_back_to_menu")]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        config_text = "⚙️ Configure your copy trade settings below:"
         
         if update.callback_query:
             await update.callback_query.edit_message_text(config_text, parse_mode='HTML', reply_markup=reply_markup)
@@ -1009,6 +1040,8 @@ class ConversationHandlers:
         
         if editing == 'tag':
             context.user_data['copytrade_tag'] = value
+        elif editing == 'wallet':
+            context.user_data['copytrade_wallet'] = value
         elif editing == 'buy_pct':
             try:
                 context.user_data['copytrade_buy_pct'] = int(value)
@@ -1019,19 +1052,19 @@ class ConversationHandlers:
             try:
                 context.user_data['copytrade_buy_gas'] = float(value)
             except ValueError:
-                await update.message.reply_text("Invalid gas. Enter a number like 0.001.")
+                await update.message.reply_text("Invalid gas. Enter a number like 0.0015.")
                 return COPYTRADE_INPUT
         elif editing == 'sell_gas':
             try:
                 context.user_data['copytrade_sell_gas'] = float(value)
             except ValueError:
-                await update.message.reply_text("Invalid gas. Enter a number like 0.001.")
+                await update.message.reply_text("Invalid gas. Enter a number like 0.0015.")
                 return COPYTRADE_INPUT
         elif editing == 'slippage':
             try:
                 context.user_data['copytrade_slippage'] = float(value)
             except ValueError:
-                await update.message.reply_text("Invalid slippage. Enter a number like 1.0.")
+                await update.message.reply_text("Invalid slippage. Enter a number like 15.")
                 return COPYTRADE_INPUT
         
         context.user_data['copytrade_editing'] = None
@@ -1042,6 +1075,11 @@ class ConversationHandlers:
         query = update.callback_query
         await query.answer()
         user_id = update.effective_user.id
+        
+        wallet = context.user_data.get('copytrade_wallet', '')
+        if not wallet or wallet == '—':
+            await query.answer("Please set a target wallet first", show_alert=True)
+            return COPYTRADE_CONFIG
         
         try:
             engine = SolanaCopyTradingEngine(
@@ -1059,34 +1097,69 @@ class ConversationHandlers:
             min_balance_required = 0.01
             
             if user_balance < min_balance_required:
+                keyboard = [[InlineKeyboardButton("← Back", callback_data="copytrade_back_to_menu")]]
                 await query.edit_message_text(
                     "⚠️ <b>Your SOL balance is too low to copy this wallet.</b>\n\n"
                     f"Current balance: {user_balance:.4f} SOL\n"
                     f"Minimum required: {min_balance_required} SOL\n\n"
                     "Please deposit SOL to your wallet first.",
-                    parse_mode='HTML'
+                    parse_mode='HTML',
+                    reply_markup=InlineKeyboardMarkup(keyboard)
                 )
-                context.user_data.clear()
-                return ConversationHandler.END
+                return COPYTRADE_CONFIG
                 
         except Exception as e:
             logger.error(f"Error checking balance on save: {e}")
         
-        wallet = context.user_data.get('copytrade_wallet', '')
-        tag = context.user_data.get('copytrade_tag', 'Trader')
+        tag = context.user_data.get('copytrade_tag', '—')
         buy_pct = context.user_data.get('copytrade_buy_pct', 10)
+        buy_gas = context.user_data.get('copytrade_buy_gas', 0.0015)
+        sell_gas = context.user_data.get('copytrade_sell_gas', 0.0015)
+        slippage = context.user_data.get('copytrade_slippage', 15)
+        copy_sells = context.user_data.get('copytrade_copy_sells', True)
+        auto_sell = context.user_data.get('copytrade_auto_sell', False)
+        
+        new_trade = {
+            'wallet': wallet,
+            'tag': tag if tag != '—' else f"Trader",
+            'buy_pct': buy_pct,
+            'buy_gas': buy_gas,
+            'sell_gas': sell_gas,
+            'slippage': slippage,
+            'copy_sells': copy_sells,
+            'auto_sell': auto_sell,
+            'active': True
+        }
+        
+        saved_trades = context.user_data.get('saved_copy_trades', [])
+        editing_idx = context.user_data.get('copytrade_editing_idx')
+        
+        if editing_idx is not None and editing_idx < len(saved_trades):
+            saved_trades[editing_idx] = new_trade
+        else:
+            saved_trades.append(new_trade)
+        
+        context.user_data['saved_copy_trades'] = saved_trades
+        
+        context.user_data.pop('copytrade_wallet', None)
+        context.user_data.pop('copytrade_tag', None)
+        context.user_data.pop('copytrade_editing_idx', None)
+        
+        keyboard = [[InlineKeyboardButton("← Back to Copy Trade", callback_data="copytrade_back_to_menu")]]
         
         await query.edit_message_text(
             f"✅ <b>Copy Trade Added!</b>\n\n"
-            f"🏷 Tag: {tag}\n"
-            f"📍 Wallet: <code>{wallet[:12]}...</code>\n"
-            f"💰 Buy %: {buy_pct}%\n\n"
+            f"🏷 Tag: {new_trade['tag']}\n"
+            f"📍 Wallet: <code>{wallet[:20]}...</code>\n"
+            f"💰 Buy %: {buy_pct}%\n"
+            f"⛽ Gas: {buy_gas}/{sell_gas} SOL\n"
+            f"📊 Slippage: {slippage}%\n\n"
             f"Now copying this trader's moves.",
-            parse_mode='HTML'
+            parse_mode='HTML',
+            reply_markup=InlineKeyboardMarkup(keyboard)
         )
         
-        context.user_data.clear()
-        return ConversationHandler.END
+        return COPYTRADE_CONFIG
 
     async def copytrade_cancel(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         """Cancel copy trade setup"""
@@ -1096,3 +1169,72 @@ class ConversationHandlers:
         await query.edit_message_text("❌ Copy trade cancelled.")
         context.user_data.clear()
         return ConversationHandler.END
+
+    async def copytrade_back_to_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Go back to copy trade menu"""
+        context.user_data.pop('copytrade_wallet', None)
+        context.user_data.pop('copytrade_tag', None)
+        return await self.copy_trade_menu(update, context)
+
+    async def copytrade_pause_all(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Pause all copy trades"""
+        query = update.callback_query
+        await query.answer("All copy trades paused")
+        
+        copy_trades = context.user_data.get('saved_copy_trades', [])
+        for trade in copy_trades:
+            trade['active'] = False
+        context.user_data['saved_copy_trades'] = copy_trades
+        
+        return await self.copy_trade_menu(update, context)
+
+    async def copytrade_resume_all(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Resume all copy trades"""
+        query = update.callback_query
+        await query.answer("All copy trades resumed")
+        
+        copy_trades = context.user_data.get('saved_copy_trades', [])
+        for trade in copy_trades:
+            trade['active'] = True
+        context.user_data['saved_copy_trades'] = copy_trades
+        
+        return await self.copy_trade_menu(update, context)
+
+    async def copytrade_view(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """View/edit an existing copy trade"""
+        query = update.callback_query
+        await query.answer()
+        
+        idx = int(query.data.split('_')[-1])
+        copy_trades = context.user_data.get('saved_copy_trades', [])
+        
+        if idx < len(copy_trades):
+            trade = copy_trades[idx]
+            context.user_data['copytrade_editing_idx'] = idx
+            context.user_data['copytrade_wallet'] = trade.get('wallet', '')
+            context.user_data['copytrade_tag'] = trade.get('tag', '—')
+            context.user_data['copytrade_buy_pct'] = trade.get('buy_pct', 10)
+            context.user_data['copytrade_buy_gas'] = trade.get('buy_gas', 0.0015)
+            context.user_data['copytrade_sell_gas'] = trade.get('sell_gas', 0.0015)
+            context.user_data['copytrade_slippage'] = trade.get('slippage', 15)
+            context.user_data['copytrade_copy_sells'] = trade.get('copy_sells', True)
+            context.user_data['copytrade_auto_sell'] = trade.get('auto_sell', False)
+            
+            return await self._show_copytrade_config(update, context)
+        
+        return await self.copy_trade_menu(update, context)
+
+    async def copytrade_config_wallet(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Ask for wallet input"""
+        query = update.callback_query
+        await query.answer()
+        context.user_data['copytrade_editing'] = 'wallet'
+        
+        await query.edit_message_text("Enter the target wallet address to copy:")
+        return COPYTRADE_INPUT
+
+    async def copytrade_config_advanced(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+        """Toggle advanced features visibility (no-op for now)"""
+        query = update.callback_query
+        await query.answer("Advanced features shown below")
+        return COPYTRADE_CONFIG
