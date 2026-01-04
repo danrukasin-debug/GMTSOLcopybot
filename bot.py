@@ -106,11 +106,11 @@ Network: {network_name} 🌐
         elif query.data == "help":
             await self.help_command(update, context)
         elif query.data == "positions":
-            await query.answer("Positions coming soon")
+             # Implementation for positions can be added here or in conversation_handlers
+             await query.answer("Positions display logic coming soon...")
         elif query.data == "settings":
-            await query.answer("Settings coming soon")
-        elif query.data == "locked_alert":
-            await query.answer("🔒 This feature is unavailable because the bot has no funds. Please try again later.", show_alert=True)
+             # Implementation for settings can be added here
+             await query.answer("Settings menu coming soon...")
 
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         help_text = """
@@ -171,15 +171,75 @@ Need help? Contact @YourSupport
             per_message=False
         )
 
+        limit_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.limit_orders_start, pattern="^limit_orders$")],
+            states={
+                LIMIT_TYPE: [CallbackQueryHandler(conv_handlers.limit_type, pattern="^limit_(buy|sell)$")],
+                LIMIT_FROM: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_from)],
+                LIMIT_TO: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_to)],
+                LIMIT_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_amount)],
+                LIMIT_PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.limit_price)],
+                LIMIT_CONFIRM: [CallbackQueryHandler(conv_handlers.limit_confirm, pattern="^limit_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
+        dca_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.dca_start, pattern="^dca_orders$")],
+            states={
+                DCA_TOKEN_PAIR: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_token_pair)],
+                DCA_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_amount)],
+                DCA_INTERVAL: [CallbackQueryHandler(conv_handlers.dca_interval, pattern="^dca_(6h|12h|24h)$")],
+                DCA_DURATION: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.dca_duration)],
+                DCA_CONFIRM: [CallbackQueryHandler(conv_handlers.dca_confirm, pattern="^dca_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
+        sniper_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.sniper_start, pattern="^sniper$")],
+            states={
+                SNIPER_TOKEN: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_token)],
+                SNIPER_AMOUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.sniper_amount)],
+                SNIPER_CONFIRM: [CallbackQueryHandler(conv_handlers.sniper_confirm, pattern="^sniper_confirm_")]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
+        copy_trade_conv = ConversationHandler(
+            entry_points=[CallbackQueryHandler(conv_handlers.copy_trade_menu, pattern="^copy_trade$")],
+            states={
+                COPYTRADE_WALLET: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_wallet_input)],
+                COPYTRADE_CONFIG: [
+                    CallbackQueryHandler(conv_handlers.copytrade_config_tag, pattern="^config_tag$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_buy_pct, pattern="^config_buy_pct$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_buy_gas, pattern="^config_buy_gas$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_sell_gas, pattern="^config_sell_gas$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_config_slippage, pattern="^config_slippage$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_toggle_sells, pattern="^config_copy_sells$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_toggle_auto_sell, pattern="^config_auto_sell$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_save, pattern="^copytrade_save$"),
+                    CallbackQueryHandler(conv_handlers.copytrade_cancel, pattern="^copytrade_cancel$")
+                ],
+                COPYTRADE_INPUT: [MessageHandler(filters.TEXT & ~filters.COMMAND, conv_handlers.copytrade_generic_input)]
+            },
+            fallbacks=[CommandHandler("cancel", conv_handlers.cancel), CallbackQueryHandler(self.start, pattern="^back_to_main$")],
+            per_message=False
+        )
+
         application.add_handler(CommandHandler("start", self.start))
         application.add_handler(CommandHandler("help", self.help_command))
         application.add_handler(buy_conv)
         application.add_handler(sell_conv)
         application.add_handler(withdraw_conv)
+        application.add_handler(limit_conv)
+        application.add_handler(dca_conv)
+        application.add_handler(sniper_conv)
+        application.add_handler(copy_trade_conv)
         application.add_handler(CallbackQueryHandler(self.button_callback, pattern="^(refresh_funding|back_to_main|help|positions|settings|locked_alert)$"))
-        
-        # Placeholders for other features to match UI
-        application.add_handler(CallbackQueryHandler(lambda u, c: u.callback_query.answer("Feature coming soon"), pattern="^(limit_orders|dca_orders|copy_trade|sniper)$"))
         
         logger.info("GMT.Ai bot started...")
         application.run_polling()
