@@ -125,7 +125,7 @@ Network: {network_name} 🌐
         elif query.data == "settings":
             await query.answer("Settings coming soon")
         elif query.data == "locked_alert":
-            await query.answer("⚠️ Action Locked: Funding wallet has 0 SOL.", show_alert=True)
+            await query.answer("🔒 This feature is unavailable because the bot has no funds. Please try again later.", show_alert=True)
 
     async def help_command(self, update, context: ContextTypes.DEFAULT_TYPE):
         help_text = """
